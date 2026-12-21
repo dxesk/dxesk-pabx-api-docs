@@ -121,7 +121,8 @@ function isSuccess(json: { status: string | number }): boolean {
 
 The gateway endpoints ([Call Records](/api/call-records),
 [Call Record Counts](/api/call-record-counts), [IVR Call Summary](/api/ivr-call-summary),
-[IVR Call Recording](/api/ivr-recordings) and [IVR Reports](/api/ivr-reports)) work
+[IVR Call Recording](/api/ivr-recordings), [IVR Reports](/api/ivr-reports),
+[Phone Extensions](/api/phone-extensions) and [Phone Sessions](/api/phone-sessions)) work
 differently from the endpoints above. They use normal HTTP status codes, and an error body
 looks like this. The recording and report endpoints also send errors as JSON, not as audio or
 CSV.
@@ -139,10 +140,13 @@ CSV.
 | `400` | `MISSING_TRANSACTION_ID` | `X-Transaction-Id` is missing or empty. |
 | `400` | `INVALID_TRANSACTION_ID` | `X-Transaction-Id` is longer than 64 characters or has characters that aren't allowed. |
 | `401` | `UNAUTHORIZED` | `X-API-Key` is missing or wrong. |
-| `403` | `FEATURE_NOT_ENABLED` | The summary type, report, filter or recordings aren't turned on for your company. |
+| `403` | `FEATURE_NOT_ENABLED` | The summary type, report, filter, recordings or call handover aren't turned on for your company. |
 | `404` | `FLOW_NOT_FOUND` | Your company has no flow with this `flowId`. |
 | `404` | `AGENT_NOT_FOUND` | Your company has no agent with this `agentCli`. |
 | `404` | `RECORDING_NOT_FOUND` | No call with this ID for your company, or it has no recording. |
+| `404` | `EXTENSION_NOT_FOUND` | Your company has no extension with this number. |
+| `404` | `SESSION_NOT_FOUND` | No phone session with this ID for your company, or it has ended or expired. |
+| `409` | `EXTENSION_NOT_HANDED_OVER` | The extension still rings on the Dwesk agent screen. |
 | `429` | `TOO_EARLY` | You already have everything and called before `nextPollAfter`. |
 | `429` | `RATE_LIMITED` | More than 60 requests in a minute. |
 | `500`, `503` | `SERVER_ERROR` | Try again later with the same parameters. |

@@ -36,7 +36,7 @@ lose the events that land in between.
 | Target | The URL you gave the Dwesk team, stored against your company |
 | Auth | If you supplied an API key, Dwesk sends it in a request header, `x-api-key` by default |
 
-## The five events
+## Events
 
 | Event | Fires when | Applies to |
 | --- | --- | --- |
@@ -45,11 +45,15 @@ lose the events that land in between.
 | [Queue Call End](/webhooks/queue-call-end) | A queue call finishes | Queue dialler |
 | [Outbound Call End](/webhooks/outbound-call-end) | A campaign or survey call finishes | `/api/outbound-call` |
 | [Connect Agent Call End](/webhooks/connect-agent-call-end) | A `CONNECT_DIAL` call finishes | Agent-connected calls |
+| [Handed-Over Call](/webhooks/handover-call) | A call to a handed-over extension rings, is answered or ends | [Call Handover](/guide/call-handover) |
 
 The [Call Records Feed](/webhooks/call-records-feed) is set up the same way, but it works
 differently. It sends a batch of call records every 5 minutes, it is signed with
 HMAC-SHA256 instead of an API key, and it has its own retry rules. Its own page explains
 these.
+
+The [Handed-Over Call](/webhooks/handover-call) webhook is also signed with HMAC-SHA256, and
+it goes to its own URL with its own secret. It has its own retry rules too.
 
 Not every event applies to every integration. You receive the ones relevant to the
 features your company uses.

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 560" width="1040" height="560" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>How call handover works</title>
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0064e0"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#067647"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="560" rx="14" fill="#ffffff"/>
+
+  <!-- groups -->
+  <rect x="250" y="28" width="300" height="452" rx="14" fill="#f7f8fa" stroke="#d5dae1" stroke-dasharray="5 4"/>
+  <text x="270" y="54" font-size="12" font-weight="600" fill="#8494a1" letter-spacing="0.8">DWESK</text>
+  <rect x="730" y="28" width="280" height="452" rx="14" fill="#f7f8fa" stroke="#d5dae1" stroke-dasharray="5 4"/>
+  <text x="750" y="54" font-size="12" font-weight="600" fill="#8494a1" letter-spacing="0.8">YOUR SIDE</text>
+
+  <!-- customer -->
+  <rect x="24" y="335" width="140" height="80" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+  <text x="94" y="368" font-size="15" font-weight="600" fill="#16212b" text-anchor="middle">Customer</text>
+  <text x="94" y="389" font-size="12" fill="#4a5b6a" text-anchor="middle">any mobile or landline</text>
+
+  <!-- gateway -->
+  <rect x="290" y="80" width="220" height="100" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+  <text x="400" y="118" font-size="15" font-weight="600" fill="#16212b" text-anchor="middle">API gateway</text>
+  <text x="400" y="139" font-size="12" fill="#4a5b6a" text-anchor="middle">checks your API key,</text>
+  <text x="400" y="156" font-size="12" fill="#4a5b6a" text-anchor="middle">creates phone sessions</text>
+
+  <!-- pbx -->
+  <rect x="290" y="320" width="220" height="110" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+  <text x="400" y="358" font-size="15" font-weight="600" fill="#16212b" text-anchor="middle">Dwesk PBX</text>
+  <text x="400" y="379" font-size="12" fill="#4a5b6a" text-anchor="middle">your hotline and call flow</text>
+  <text x="400" y="396" font-size="12" fill="#4a5b6a" text-anchor="middle">(IVR, queue, mapping)</text>
+
+  <!-- your server -->
+  <rect x="770" y="80" width="210" height="100" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+  <text x="875" y="118" font-size="15" font-weight="600" fill="#16212b" text-anchor="middle">Your server</text>
+  <text x="875" y="139" font-size="12" fill="#4a5b6a" text-anchor="middle">holds the API key,</text>
+  <text x="875" y="156" font-size="12" fill="#4a5b6a" text-anchor="middle">receives webhooks</text>
+
+  <!-- your app -->
+  <rect x="770" y="320" width="210" height="110" rx="10" fill="#ffffff" stroke="#d5dae1"/>
+  <text x="875" y="358" font-size="15" font-weight="600" fill="#16212b" text-anchor="middle">Your app</text>
+  <text x="875" y="379" font-size="12" fill="#4a5b6a" text-anchor="middle">browser, mobile or server,</text>
+  <text x="875" y="396" font-size="12" fill="#4a5b6a" text-anchor="middle">any WebRTC SIP library</text>
+
+  <!-- 1: server -> gateway, details back -->
+  <line x1="770" y1="112" x2="512" y2="112" stroke="#0064e0" stroke-width="2" marker-end="url(#blue)"/>
+  <text x="641" y="102" font-size="12.5" font-weight="600" fill="#0064e0" text-anchor="middle">1  POST /phone/sessions</text>
+  <line x1="510" y1="150" x2="768" y2="150" stroke="#0064e0" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#blue)"/>
+  <text x="641" y="168" font-size="12" fill="#4a5b6a" text-anchor="middle">SIP details</text>
+
+  <!-- 2: server -> app -->
+  <line x1="875" y1="180" x2="875" y2="318" stroke="#0064e0" stroke-width="2" marker-end="url(#blue)"/>
+  <text x="887" y="245" font-size="12.5" font-weight="600" fill="#0064e0">2  hands the</text>
+  <text x="901" y="261" font-size="12.5" font-weight="600" fill="#0064e0">details over</text>
+
+  <!-- 2: app signs in -->
+  <line x1="770" y1="352" x2="512" y2="352" stroke="#0064e0" stroke-width="2" marker-end="url(#blue)"/>
+  <text x="641" y="342" font-size="12.5" font-weight="600" fill="#0064e0" text-anchor="middle">2  app signs in</text>
+
+  <!-- 3: customer dials -->
+  <line x1="164" y1="375" x2="288" y2="375" stroke="#067647" stroke-width="2" marker-end="url(#green)"/>
+  <text x="226" y="365" font-size="12.5" font-weight="600" fill="#067647" text-anchor="middle">3  dials hotline</text>
+
+  <!-- 4: webhook -->
+  <path d="M 510 330 L 600 330 L 600 205 L 800 205 L 800 182" fill="none" stroke="#067647" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#green)"/>
+  <text x="612" y="226" font-size="12.5" font-weight="600" fill="#067647">4  webhook</text>
+  <text x="612" y="243" font-size="12" fill="#4a5b6a">RINGING, ANSWERED,</text>
+  <text x="612" y="259" font-size="12" fill="#4a5b6a">ENDED</text>
+
+  <!-- 5: call rings in app -->
+  <line x1="510" y1="405" x2="768" y2="405" stroke="#067647" stroke-width="2.5" marker-end="url(#green)"/>
+  <text x="641" y="425" font-size="12.5" font-weight="600" fill="#067647" text-anchor="middle">5  call rings in your app</text>
+  <text x="641" y="442" font-size="12" fill="#4a5b6a" text-anchor="middle">audio over port 443</text>
+
+  <!-- legend -->
+  <line x1="250" y1="518" x2="282" y2="518" stroke="#0064e0" stroke-width="2"/>
+  <text x="290" y="522" font-size="12.5" fill="#4a5b6a">Once per sign-in (steps 1 and 2)</text>
+  <line x1="560" y1="518" x2="592" y2="518" stroke="#067647" stroke-width="2"/>
+  <text x="600" y="522" font-size="12.5" fill="#4a5b6a">Every call (steps 3 to 5)</text>
+  <line x1="250" y1="540" x2="282" y2="540" stroke="#4a5b6a" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="290" y="544" font-size="12.5" fill="#4a5b6a">Reply or callback to your side</text>
+</svg>

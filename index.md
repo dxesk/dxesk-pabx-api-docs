@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Dwesk PABX
   text: API Documentation
-  tagline: Schedule outbound campaigns and surveys, upload call queues, manage DRM audio prompts, receive call webhooks as they happen, and pull your call data and IVR reports.
+  tagline: Schedule outbound campaigns and surveys, upload call queues, manage DRM audio prompts, receive call webhooks as they happen, and pull your call data and IVR reports, and answer hotline calls in your own app.
   actions:
     - theme: brand
       text: Quickstart
@@ -41,4 +41,7 @@ features:
   - title: IVR Reports
     details: Get IVR flow reports, missed calls and agent call reports as a CSV file straight away, with the same filters as the portal.
     link: /api/ivr-reports
+  - title: Call Handover
+    details: Answer hotline calls in your own web or mobile app. Get SIP details for an extension, sign in with any WebRTC SIP library, and get a webhook when a call rings.
+    link: /guide/call-handover
 ---

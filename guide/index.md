@@ -9,7 +9,7 @@ There is no SDK to install and no session to keep alive.
 
 | Capability | Endpoint |
 | --- | --- |
-| Schedule an outbound campaign, survey or task call | [`POST /outbound-calls`](/api/outbound-call) |
+| Schedule a campaign or survey call | [`POST /outbound-calls`](/api/outbound-call) |
 | See how your outbound calls went | [`GET /outbound-calls`](/api/outbound-call#results) |
 | Upload a CSV of numbers into a dialler queue | [`POST /queue-uploads`](/api/queue-upload) |
 | Upload a WAV prompt | [`POST /contents`](/api/content-upload) |
@@ -49,11 +49,11 @@ Every endpoint works the same way, so once you have called one you know how to c
 | Creating or changing (`POST`, `PUT`, `DELETE`) | Send a JSON body with `Content-Type: application/json`. |
 | Uploading a file | The only exception: `multipart/form-data`, with the file in a part named `file` and the other values as JSON in a part named `meta`. |
 | Names | Fields are camelCase, such as `customerNumber` and `callFlowId`. |
-| Times | ISO 8601 with the offset, such as `2026-12-21T19:22:37+05:30`. Dates alone are `yyyy-MM-dd`. |
+| Times | ISO 8601 with the offset, such as `2026-12-21T19:22:37+05:30`. Dates alone are `yyyy-MM-dd`. In a URL, write the `+` as `%2B`. |
 | Phone numbers | Strings in local format, such as `"0771234567"`. |
-| Responses | JSON. A list comes as `{ "items": [...], "nextCursor": "...", "hasMore": true }`; pass `cursor` to get the next page. Only CSV and audio downloads are not JSON. |
+| Responses | JSON. A list comes as `{ "items": [...], "nextCursor": "...", "hasMore": true }`; pass `cursor` to get the next page. [Call Records](/api/call-records) names its list `records`, and the [IVR Call Summary](/api/ivr-call-summary) uses page numbers. Only CSV, audio and ZIP downloads are not JSON. |
 | Outcome | The HTTP status: `200` read, `201` created, `202` accepted and still running, `204` deleted. Any other status is an error. |
-| Errors | Always `{ "code", "message", "transactionId" }`. [Error Codes](/reference/errors) has the full list. |
+| Errors | Always `{ "code", "message", "transactionId" }`, plus `fields` when some of your fields are wrong. [Error Codes](/reference/errors) has the full list. |
 
 ## Next
 

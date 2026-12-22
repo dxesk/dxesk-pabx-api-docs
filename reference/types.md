@@ -1,116 +1,185 @@
 # Types
 
-Copy these into your project. They mirror the payloads documented across this site, with
-optionality matching what the platform actually sends.
+Copy the ones you need into your project. They match the requests, responses and webhooks on this
+site.
 
-## Requests
+## Lists and errors
+
+```ts
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface GatewayError {
+  code: string;
+  message: string;
+  transactionId: string | null;
+  fields?: Record<string, string>;
+}
+```
+
+## Outbound calls
 
 ```ts
 export interface CampaignCallRequest {
+  type: "CAMPAIGN";
   toNumber: string;
   startTime: string;
-  transactionId: string;
-  companyId: string;
   serviceId: string;
-  type: "CAMPAIGN";
-  contentId: string;
+  contentId: number;
 }
+
+export type SurveyKey = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 
 export interface SurveyCallRequest {
-  toNumber: string;
-  startTime: string;
-  transactionId: string;
-  companyId: string;
-  serviceId: string;
   type: "SURVEY";
-  dtmfOptions: string;
-  contentMapping: string;
-}
-
-export interface TaskCallRequest {
   toNumber: string;
   startTime: string;
-  transactionId: string;
-  companyId: string;
   serviceId: string;
-  type: "TASK_CALL";
+  contents: {
+    initial: number;
+    invalid: number;
+    noInput: number;
+    keys: Partial<Record<SurveyKey, number>>;
+  };
 }
 
-export type OutboundCallRequest =
-  | CampaignCallRequest
-  | SurveyCallRequest
-  | TaskCallRequest;
+export type OutboundCallRequest = CampaignCallRequest | SurveyCallRequest;
 
-export interface QueueUploadRequest {
-  File: Blob;
+export interface ScheduledCall {
+  callId: number;
+  campaignId: number;
+  type: "CAMPAIGN" | "SURVEY";
+  toNumber: string;
   startTime: string;
-  companyId: string;
-  queueId: string;
+}
+
+export type OutboundCallStatus =
+  | "QUEUED"
+  | "IN_PROGRESS"
+  | "ANSWERED"
+  | "NOT_ANSWERED"
+  | "STOPPED";
+
+export interface OutboundCall {
+  callId: number;
   transactionId: string;
+  campaignId: number | null;
+  type: "CAMPAIGN" | "SURVEY";
+  toNumber: string;
+  status: OutboundCallStatus;
+  reason: string | null;
+  pressedKeys: string[];
+  scheduledTime: string;
+  answeredTime: string | null;
+  endTime: string | null;
 }
 
-export type ApiType = "CAMPAIGN" | "SURVEY" | "TASK_CALL";
+export type OutboundCallPage = Page<OutboundCall>;
+```
 
-export interface ContentUploadRequest {
-  attachment: Blob;
+## Uploads
+
+```ts
+export interface QueueUploadMeta {
+  queueId: number;
+  startTime: string;
+}
+
+export interface QueueUpload {
+  queueId: number;
+  startTime: string;
+  leads: number;
+  numbers: number;
+}
+
+export interface ContentMeta {
   serviceId: string;
-  agentId?: number;
-  description?: string;
+  agentId: number;
 }
 
-export interface CreateMappingRequest {
-  companyId: number;
+export interface Content {
+  contentId: number;
+  serviceId: string;
+  agentId: number;
+}
+```
+
+## Direct mappings
+
+```ts
+export interface DirectMappingRequest {
   agentNumber: string;
   customerNumber: string;
   hotlineNumber: string;
   validFrom?: string;
   validUntil?: string;
 }
+
+export interface DirectMapping {
+  id: number;
+  agentNumber: string;
+  customerNumber: string;
+  hotlineNumber: string;
+  validFrom: string;
+  validUntil: string;
+}
 ```
 
-## Responses
+## Recording exports
 
 ```ts
-export interface MiddlewareResponse {
-  status: string;
-  message: string;
-  transactionId?: string;
+export interface RecordingExportRequest {
+  type: "CONNECT_AGENT" | "OUT_DIAL" | "IVR_VOICEMAIL" | "QUEUE_VOICEMAIL";
+  flowId: number;
+  from: string;
+  to: string;
 }
 
-export interface QueueUploadResponse extends MiddlewareResponse {
-  leadId?: string;
+export interface RecordingExport {
+  url: string;
+  expiresAt: string;
+  calls: number;
+  recordings: number;
+}
+```
+
+## Customer calls
+
+```ts
+export type EndReason =
+  | "CUSTOMER_HUNG_UP"
+  | "MISSED"
+  | "BUSY"
+  | "REJECTED"
+  | "CANCELLED"
+  | "UNREACHABLE"
+  | "NO_ANSWER";
+
+export interface CallLeg {
+  liveCallId: number;
+  agentId: number | null;
+  agentNumber: string | null;
+  status: string | null;
 }
 
-export interface ContentUploadResponse {
-  status: number;
-  msg: string;
-  contentId: number;
-  service: string | null;
+export interface CustomerCall {
+  callId: number;
+  direction: "INBOUND" | "OUTBOUND";
+  customerNumber: string;
+  flowId: number | null;
+  status: "IN_PROGRESS" | "ANSWERED" | "NOT_ANSWERED";
+  endReason: EndReason | null;
+  startTime: string | null;
+  answerTime: string | null;
+  endTime: string | null;
+  recording: "READY" | "PENDING" | "NONE";
+  legs: CallLeg[];
 }
 
-export interface MappingResponse {
-  status: number;
-  message: string;
-  transactionId?: string;
-  numberToDial?: string;
-  role?: string;
-}
-
-export type RecordingType =
-  | "IVR_VOICEMAIL_ALL"
-  | "QUEUE_VOICEMAIL_ALL"
-  | "OUT_DIAL_CALLS"
-  | "CONNECT_AGENT";
-
-export interface RecordingExportResponse {
-  status: string;
-  statusCode: string;
-  companyId?: number;
-  cdr?: unknown[];
-  txId?: string;
-  readyTime?: string;
-  url?: string;
-}
+export type CustomerCallPage = Page<CustomerCall>;
 ```
 
 ## Call records
@@ -169,12 +238,6 @@ export interface CallRecordsFeedBatch {
   records: CallRecord[];
   complete: boolean;
   cursor: string;
-}
-
-export interface GatewayError {
-  code: string;
-  message: string;
-  transactionId: string | null;
 }
 ```
 
@@ -333,16 +396,14 @@ export type DweskWebhook =
 
 ## Parsing timestamps
 
-Two formats are in play. Incoming-call events and the call records endpoints use ISO-8601
-with an offset, such as `2026-10-08T09:00:59+05:30`, which `new Date()` parses correctly.
-Everything else uses `yyyy-MM-dd HH:mm:ss` in server local time, which `new Date()` will not
-parse reliably across runtimes:
+The API uses ISO 8601 with the offset, such as `2026-12-28T11:00:00+05:30`, which `new Date()` reads
+correctly. The [Incoming Call](/webhooks/incoming-call) webhook does too.
+
+The other webhooks send `yyyy-MM-dd HH:mm:ss` in Sri Lanka time with no offset. Add the offset
+yourself, so the result doesn't depend on where your server runs:
 
 ```ts
-export function parsePlatformTime(value: string): Date {
-  return new Date(value.replace(" ", "T"));
+export function parseWebhookTime(value: string): Date {
+  return new Date(value.replace(" ", "T") + "+05:30");
 }
 ```
-
-That yields a Date interpreted in the *runtime's* local zone. If your server does not run
-in the platform's timezone, apply the offset explicitly rather than trusting the default.

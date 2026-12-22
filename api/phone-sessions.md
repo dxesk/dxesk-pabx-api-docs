@@ -7,7 +7,7 @@ expires and end it when the user logs out. Read [Call Handover](/guide/call-hand
 | | |
 | --- | --- |
 | Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Auth | [API key](/guide/authentication#getting-a-key) |
 
 ::: danger Call these endpoints from your server only
 They need your API key, and the response has a SIP password in it. Your app gets the
@@ -211,7 +211,7 @@ not cut off. To get the extension back, create a new session.
 
 ## Error responses
 
-See [Gateway endpoints](/reference/errors#gateway-endpoints) for the error body.
+See [Gateway endpoints](/reference/errors) for the error body.
 
 | Status | `code` | Cause |
 | --- | --- | --- |

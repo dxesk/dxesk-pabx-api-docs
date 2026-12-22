@@ -1,254 +1,330 @@
-# Outbound Call
+# Outbound Calls
 
-Schedule a single outbound call to a customer number, playing audio you have already
-uploaded to DRM. A call is either a `CAMPAIGN`, where one prompt plays and the call ends,
-or a `SURVEY`, where prompts branch on the customer's DTMF input. The platform also
-accepts `TASK_CALL` as a type, which this page does not cover.
+Schedule a call to one customer number, playing audio you have already
+[uploaded](/api/content-upload), and read the result afterwards.
 
-<div class="endpoint"><span class="method">POST</span><span class="path">/api/outbound-call</span></div>
-
-| | |
+| Type | What the customer hears |
 | --- | --- |
-| Base | Middleware. See [Environments](/guide/environments). |
-| Auth | [Basic](/guide/authentication) |
-| Content-Type | `application/x-www-form-urlencoded` |
+| `CAMPAIGN` | One prompt plays, then the call ends. |
+| `SURVEY` | An opening prompt plays, the customer presses a key, and the prompt for that key plays. |
 
-## Parameters
+Both endpoints on this page need an [API key](/guide/authentication#getting-a-key) with the
+`calls:send` scope.
 
-| Parameter | Required | Type | Description |
+## Schedule a call
+
+<div class="endpoint"><span class="method">POST</span><span class="path">/outbound-calls</span></div>
+
+### Body
+
+`Content-Type: application/json`
+
+| Field | Required | Type | Description |
 | --- | --- | --- | --- |
-| `toNumber` | Yes | String | Customer mobile number. Must start with `0` and be exactly 10 digits. |
-| `startTime` | Yes | String | When to place the call, `yyyy-MM-dd HH:mm:ss`. Must be in the future. |
-| `transactionId` | Yes | String | Unique per request, conventionally `yyyyMMddHHmmss`. Echoed in the response and in every webhook for this call. |
-| `companyId` | Yes | Long | Your company identifier. |
-| `serviceId` | Yes | String | Service identifier linked to the company, e.g. `10042.1.1999.2000`. |
-| `type` | Yes | String | `CAMPAIGN`, `SURVEY`, or `TASK_CALL`. |
-| `contentId` | Conditional | String | Required for `CAMPAIGN`, ignored for `SURVEY`. The DRM content to play. |
-| `dtmfOptions` | Conditional | String | Required for `SURVEY` only. Comma-separated keys the customer may press, e.g. `1,2`. |
-| `contentMapping` | Conditional | String | Required for `SURVEY` only. Maps each DTMF key and reserved key to a content ID. |
+| `type` | Yes | String | `CAMPAIGN` or `SURVEY`. |
+| `toNumber` | Yes | String | The customer's number: 10 digits with the leading `0`, or 9 without it. |
+| `startTime` | Yes | String | When to place the call, ISO 8601 with the offset. Must not be in the past. |
+| `serviceId` | Yes | String | The service of one of your call flows, such as `10042.1.1999.2000`. |
+| `contentId` | `CAMPAIGN` only | Number | The prompt to play. |
+| `contents` | `SURVEY` only | Object | The prompts of the survey. See [below](#survey). |
 
-::: warning One field name, two meanings
-The platform's own parameter table lists `contentId` as "Campaign only", while its rules
-section describes a mapped format for `SURVEY`. The mapped value belongs in
-`contentMapping`. Send `contentId` only for `CAMPAIGN`.
-:::
+Every prompt must have been uploaded under the same `serviceId`. Sending `contents` with a
+`CAMPAIGN`, or `contentId` with a `SURVEY`, is an error.
 
-::: tip Query parameters also work
-The platform takes the same parameters as a query string instead of a form body. That is
-convenient for a quick test, but it writes the customer's number and your identifiers into
-server access logs and proxy history. Use the form body in production.
-:::
+The call has no ID of its own in the body. The `X-Transaction-Id` header is your reference: it comes
+back in the [results](#results) and in the
+[Outbound Call End webhook](/webhooks/outbound-call-end).
 
-## CAMPAIGN
-
-The simplest case. One prompt plays when the customer answers, then the call ends.
+### Campaign
 
 ::: code-group
 
 ```bash [cURL]
-curl -X POST 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/api/outbound-call' \
-  -H 'Authorization: Basic <BASE64_USER_COLON_PASS>' \
-  -d 'toNumber=0761234567' \
-  -d 'transactionId=20260917104500' \
-  -d 'companyId=<YOUR_COMPANY_ID>' \
-  -d 'serviceId=<YOUR_SERVICE_ID>' \
-  -d 'startTime=2026-09-17 11:06:00' \
-  -d 'type=CAMPAIGN' \
-  -d 'contentId=40010'
+curl -X POST 'https://pabx.dwesk.cloud/gateway/v1/outbound-calls' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "type": "CAMPAIGN",
+    "toNumber": "0771234567",
+    "startTime": "2026-12-28T11:00:00+05:30",
+    "serviceId": "<YOUR_SERVICE_ID>",
+    "contentId": 40010
+  }'
 ```
 
 ```ts [TypeScript]
-interface CampaignCall {
-  toNumber: string;
-  startTime: string;
-  transactionId: string;
-  companyId: string;
-  serviceId: string;
-  type: "CAMPAIGN";
-  contentId: string;
-}
+import { randomUUID } from "node:crypto";
 
-const params: CampaignCall = {
-  toNumber: "0761234567",
-  startTime: "2026-09-17 11:06:00",
-  transactionId: "20260917104500",
-  companyId: process.env.DWESK_COMPANY_ID!,
-  serviceId: process.env.DWESK_SERVICE_ID!,
-  type: "CAMPAIGN",
-  contentId: "40010",
-};
+const transactionId = randomUUID();
 
-const res = await fetch(
-  "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/api/outbound-call",
-  {
-    method: "POST",
-    headers: { Authorization: auth },
-    body: new URLSearchParams(params),
+const res = await fetch(`${process.env.DWESK_API_BASE}/outbound-calls`, {
+  method: "POST",
+  headers: {
+    "X-API-Key": process.env.DWESK_API_KEY!,
+    "X-Transaction-Id": transactionId,
+    "Content-Type": "application/json",
   },
-);
+  body: JSON.stringify({
+    type: "CAMPAIGN",
+    toNumber: "0771234567",
+    startTime: "2026-12-28T11:00:00+05:30",
+    serviceId: process.env.DWESK_SERVICE_ID,
+    contentId: 40010,
+  }),
+});
 
-const result = (await res.json()) as {
-  status: string;
-  message: string;
-  transactionId: string;
-};
+if (!res.ok) throw new Error(`outbound-calls ${res.status}: ${await res.text()}`);
+const call = await res.json();
 ```
 
 :::
 
-## SURVEY
+### Survey
 
-A survey plays an opening prompt, waits for a keypress, then plays the prompt mapped to
-that key and hangs up.
+`contents` holds one content ID for each prompt. All of these are required:
 
-`contentMapping` is a comma-separated list of `key:contentId` pairs. It needs at least
-four entries, and it must cover every key listed in `dtmfOptions` plus three reserved
-keys:
-
-| Key | Plays when |
+| Field | Plays when |
 | --- | --- |
-| `INITIAL` | The customer answers. |
-| `INVALID` | The customer presses a key that is not in `dtmfOptions`. |
-| `NO_INPUT` | No key is pressed within 5 seconds. |
+| `contents.initial` | The customer answers. |
+| `contents.keys` | The customer presses one of these keys. An object with at least one key from `1` to `9`. |
+| `contents.invalid` | The customer presses a key that isn't in `contents.keys`. |
+| `contents.noInput` | The customer presses nothing for 5 seconds. The survey then asks again. |
 
 ::: code-group
 
 ```bash [cURL]
-curl -X POST 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/api/outbound-call' \
-  -H 'Authorization: Basic <BASE64_USER_COLON_PASS>' \
-  -d 'toNumber=0771234567' \
-  -d 'transactionId=20260917104501' \
-  -d 'companyId=<YOUR_COMPANY_ID>' \
-  -d 'serviceId=<YOUR_SERVICE_ID>' \
-  -d 'startTime=2026-09-17 11:12:00' \
-  -d 'type=SURVEY' \
-  -d 'dtmfOptions=1,2' \
-  -d 'contentMapping=INITIAL:40013,1:40010,2:40015,NO_INPUT:40011,INVALID:40012'
+curl -X POST 'https://pabx.dwesk.cloud/gateway/v1/outbound-calls' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 8a1d2f60-3f1c-4a52-b7de-5a0c6e9b7711' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "type": "SURVEY",
+    "toNumber": "0771234567",
+    "startTime": "2026-12-28T11:00:00+05:30",
+    "serviceId": "<YOUR_SERVICE_ID>",
+    "contents": {
+      "initial": 40013,
+      "keys": { "1": 40010, "2": 40015 },
+      "invalid": 40012,
+      "noInput": 40011
+    }
+  }'
 ```
 
 ```ts [TypeScript]
-interface SurveyCall {
-  toNumber: string;
-  startTime: string;
-  transactionId: string;
-  companyId: string;
-  serviceId: string;
-  type: "SURVEY";
-  dtmfOptions: string;
-  contentMapping: string;
-}
+import { randomUUID } from "node:crypto";
 
-const mapping = {
-  INITIAL: "40013",
-  "1": "40010",
-  "2": "40015",
-  NO_INPUT: "40011",
-  INVALID: "40012",
-};
-
-const params: SurveyCall = {
-  toNumber: "0771234567",
-  startTime: "2026-09-17 11:12:00",
-  transactionId: "20260917104501",
-  companyId: process.env.DWESK_COMPANY_ID!,
-  serviceId: process.env.DWESK_SERVICE_ID!,
-  type: "SURVEY",
-  dtmfOptions: "1,2",
-  contentMapping: Object.entries(mapping)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(","),
-};
-
-const res = await fetch(
-  "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/api/outbound-call",
-  {
-    method: "POST",
-    headers: { Authorization: auth },
-    body: new URLSearchParams(params),
+const res = await fetch(`${process.env.DWESK_API_BASE}/outbound-calls`, {
+  method: "POST",
+  headers: {
+    "X-API-Key": process.env.DWESK_API_KEY!,
+    "X-Transaction-Id": randomUUID(),
+    "Content-Type": "application/json",
   },
-);
+  body: JSON.stringify({
+    type: "SURVEY",
+    toNumber: "0771234567",
+    startTime: "2026-12-28T11:00:00+05:30",
+    serviceId: process.env.DWESK_SERVICE_ID,
+    contents: {
+      initial: 40013,
+      keys: { "1": 40010, "2": 40015 },
+      invalid: 40012,
+      noInput: 40011,
+    },
+  }),
+});
 ```
 
 :::
 
-::: tip Build the mapping from an object
-Writing `contentMapping` by hand makes it easy to omit a key and hit error `014`. Derive
-both `dtmfOptions` and `contentMapping` from one object and the two cannot drift apart:
+### Success response
 
-```ts
-const keys = { "1": "40010", "2": "40015" };
-const reserved = { INITIAL: "40013", NO_INPUT: "40011", INVALID: "40012" };
+`202 Accepted`
 
-const dtmfOptions = Object.keys(keys).join(",");
-const contentMapping = Object.entries({ ...reserved, ...keys })
-  .map(([k, v]) => `${k}:${v}`)
-  .join(",");
+```json
+{
+  "callId": 48213,
+  "campaignId": 57120,
+  "type": "CAMPAIGN",
+  "toNumber": "0771234567",
+  "startTime": "2026-12-28T11:00:00+05:30"
+}
 ```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `callId` | Number | Dwesk's ID for this call, the same one the results use. |
+| `campaignId` | Number | A number Dwesk gives the call. You can look the call up by it. |
+| `type`, `toNumber`, `startTime` | | What was scheduled. `toNumber` always has the leading `0`. |
+
+`202` means the call is scheduled, not that it has happened. To find out how it went, read the
+[results](#results) or receive the [Outbound Call End webhook](/webhooks/outbound-call-end).
+
+### If you get no answer
+
+If the connection drops before you get a response, send the same request again with the **same**
+`X-Transaction-Id`. If the first one had been accepted you get `409 CONFLICT`, and the
+customer isn't called twice. If it hadn't, the call is scheduled now.
+
+For a new call, always use a new transaction ID.
+
+### Error responses
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | One or more fields are wrong. `fields` names each one. |
+| `400` | `INVALID_PARAMETER` | The body isn't JSON. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `calls:send`. |
+| `409` | `CONFLICT` | This `X-Transaction-Id` was already used for an outbound call. |
+
+[Error Codes](/reference/errors) has the errors every endpoint can return. All wrong fields come
+back together, so you can fix them in one go:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are not valid",
+  "transactionId": "8a1d2f60-3f1c-4a52-b7de-5a0c6e9b7711",
+  "fields": {
+    "startTime": "must not be in the past",
+    "contents.keys.2": "is not a content of this service"
+  }
+}
+```
+
+| Field message | What to do |
+| --- | --- |
+| `is not a call flow of this company` | Check `serviceId`. It must belong to a call flow of your company. |
+| `is not a content of this service` | The content ID doesn't exist, or was uploaded under another `serviceId`. |
+| `is not on the phone system yet, try again in a minute` | You uploaded the prompt moments ago. Wait a minute and send the request again. |
+| `the company has no hotline number` | Contact us. Calls go out from your hotline number. |
+
+## Results
+
+<div class="endpoint"><span class="method get">GET</span><span class="path">/outbound-calls</span></div>
+
+Lists your campaign and survey calls with their outcome, newest first.
+
+### Parameters
+
+Send `transactionId`, `campaignId`, or `from` and `to` together. You can combine them.
+
+| Parameter | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `transactionId` | Query | One of these | String | The `X-Transaction-Id` you scheduled the call with. |
+| `campaignId` | Query | One of these | Number | The `campaignId` from the response. |
+| `from`, `to` | Query | One of these | String | Calls scheduled from `from` up to, but not including, `to`. ISO 8601 with the offset, at most 31 days apart. |
+| `limit` | Query | No | Integer | Calls per page. Default `50`, maximum `200`. |
+| `cursor` | Query | No | String | The `nextCursor` of the last page. Keep the other filters the same. |
+
+::: warning Encode the plus sign
+In a URL a plain `+` means a space. Write the offset as `%2B05:30`, or let `URLSearchParams` do it
+for you.
 :::
 
-## Success response
+### Request
+
+::: code-group
+
+```bash [cURL]
+curl 'https://pabx.dwesk.cloud/gateway/v1/outbound-calls?from=2026-12-28T00:00:00%2B05:30&to=2026-12-29T00:00:00%2B05:30' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 5c0f7d3a-91b2-4e0d-8a4f-1f6f0c2b9e10'
+```
+
+```ts [TypeScript]
+import { randomUUID } from "node:crypto";
+
+async function outboundCalls(from: string, to: string): Promise<OutboundCall[]> {
+  const calls: OutboundCall[] = [];
+  let cursor: string | null = null;
+
+  do {
+    const url = new URL(`${process.env.DWESK_API_BASE}/outbound-calls`);
+    url.searchParams.set("from", from);
+    url.searchParams.set("to", to);
+    url.searchParams.set("limit", "200");
+    if (cursor) url.searchParams.set("cursor", cursor);
+
+    const res = await fetch(url, {
+      headers: {
+        "X-API-Key": process.env.DWESK_API_KEY!,
+        "X-Transaction-Id": randomUUID(),
+      },
+    });
+    if (!res.ok) throw new Error(`outbound-calls ${res.status}`);
+
+    const page = (await res.json()) as OutboundCallPage;
+    calls.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+
+  return calls;
+}
+```
+
+:::
+
+`OutboundCall` and `OutboundCallPage` are in [Types](/reference/types#outbound-calls).
+
+### Success response
 
 `200 OK`
 
 ```json
 {
-  "status": "001",
-  "message": "Success",
-  "transactionId": "20260917104500"
+  "items": [
+    {
+      "callId": 48214,
+      "transactionId": "8a1d2f60-3f1c-4a52-b7de-5a0c6e9b7711",
+      "campaignId": 57121,
+      "type": "SURVEY",
+      "toNumber": "0771234567",
+      "status": "ANSWERED",
+      "reason": "SUCCESS",
+      "pressedKeys": ["2"],
+      "scheduledTime": "2026-12-28T11:00:00+05:30",
+      "answeredTime": "2026-12-28T11:00:14+05:30",
+      "endTime": "2026-12-28T11:00:52+05:30"
+    }
+  ],
+  "nextCursor": null,
+  "hasMore": false
 }
 ```
 
-This confirms the call was scheduled, not that it completed. The outcome arrives later as
-an [Outbound Call End webhook](/webhooks/outbound-call-end) carrying the same
-`transactionId`.
-
-## Error responses
-
-The HTTP status is `200` on every outcome, including failures. The `status` field in the
-body carries the result, so check the body rather than the status line.
-
-| Code | Message | Cause |
+| Field | Type | Description |
 | --- | --- | --- |
-| `001` | Unauthorized | Basic auth failed, or the username is not a known PBX agent. |
-| `002` | Missing parameter | On `CAMPAIGN`, one of `companyId`, `transactionId`, `startTime`, `contentId`, or `toNumber` is absent. |
-| `003` | Start time is in the past | `startTime` is before current server time. |
-| `004` | company not found | Invalid `companyId`. |
-| `005` | Invalid serviceId | `serviceId` is not registered against this company. |
-| `006` | Transaction Id unavailable | This `transactionId` has been used before. |
-| `007` | company hotline number not found | No hotline configured for the company. |
-| `008` | Invalid response from external API | The downstream scheduling call failed. |
-| `008` | Internal server error | Unhandled failure. |
-| `009` | Content not found | The DRM lookup returned nothing for the content ID. |
-| `009` | Invalid content ID | A referenced content ID exists but is not usable. |
-| `011` | Invalid toNumber | `toNumber` does not match `0` followed by 9 digits. |
-| `012` | Missing dtmfOptions for SURVEY | `dtmfOptions` is required for `SURVEY`. |
-| `013` | Missing contentMapping for SURVEY | `contentMapping` is required for `SURVEY`. |
-| `014` | Missing contentMapping for key | A DTMF key, or one of `INITIAL`, `INVALID`, `NO_INPUT`, has no mapping. |
-| `015` | Duplicate DTMF keys not allowed | The same key appears twice in `dtmfOptions`. |
-| `018` | File mapping validation failed | `contentMapping` is not in `key:contentId` form. |
-| `018` | Internal server error | Unhandled failure in the scheduling service. |
+| `callId` | Number | Dwesk's ID for the call. |
+| `transactionId` | String | The `X-Transaction-Id` you scheduled it with. |
+| `campaignId` | Number \| null | The number Dwesk gave the call. |
+| `type` | String | `CAMPAIGN` or `SURVEY`. |
+| `toNumber` | String | The number called. |
+| `status` | String | See [below](#call-status). |
+| `reason` | String \| null | The phone system's own word for the outcome, such as `USER_BUSY`. Good for logs, but use `status` in your code. |
+| `pressedKeys` | Array | Survey only: the keys the customer pressed, in order, including keys that weren't an option. Empty when there are none. |
+| `scheduledTime` | String | When the call was due. |
+| `answeredTime` | String \| null | When the customer answered. |
+| `endTime` | String \| null | When the call ended. |
 
-```json
-{
-  "status": "002",
-  "message": "Missing parameter",
-  "transactionId": "20260917104500"
-}
-```
+`nextCursor` is `null` on the last page.
 
-::: danger Several codes carry two meanings
-`008`, `009`, and `018` each cover more than one condition, so read the `message` field
-alongside the code rather than switching on the code alone. See
-[Error Codes](/reference/errors).
-:::
+### Call status
 
-## Validation rules
+| Value | Meaning |
+| --- | --- |
+| `QUEUED` | Waiting for its start time, or for a free line. |
+| `IN_PROGRESS` | Being dialled, or the customer is on the line. |
+| `ANSWERED` | The customer answered and the call is over. |
+| `NOT_ANSWERED` | The call is over and didn't succeed: no answer, busy or rejected. |
+| `STOPPED` | Someone stopped it. |
 
-For a `CAMPAIGN`, you must provide a valid `contentId`. The missing-parameter check runs
-only for `CAMPAIGN`, so a `SURVEY` with no `contentId` is accepted and ignores the field.
+### Error responses
 
-For a `SURVEY`, `contentMapping` must include every key in `dtmfOptions` plus `INITIAL`,
-`INVALID`, and `NO_INPUT`, so at least four mappings.
-
-For both, `toNumber` must match `^0\d{9}$`, `startTime` must be a future timestamp, and
-`transactionId` must not have been used before.
+| Status | `code` | Why |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | No filter was sent, or one is wrong. `fields` says which. |
+| `400` | `INVALID_CURSOR` | The cursor was changed, or belongs to other filters. Start again without it. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `calls:send`. |

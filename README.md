@@ -30,12 +30,12 @@ The site is served under `/dxesk-pabx-api-docs/`. If you rename the repo, update
 ```
 guide/       getting started, auth, base URLs, TypeScript setup
 api/         endpoint reference
-webhooks/    inbound event reference
+webhooks/    events Dwesk sends to the customer's server
 reference/   error codes, cause codes, audio, shared types
 ```
 
 ## Credentials
 
 No real credentials are committed. Samples use placeholders such as
-`<BASE64_USER_COLON_PASS>` and `<YOUR_COMPANY_ID>`. Keep it that way, because the site is
+`<YOUR_API_KEY>` and `<YOUR_SERVICE_ID>`. Keep it that way, because the site is
 public.

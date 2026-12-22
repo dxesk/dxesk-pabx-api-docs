@@ -8,7 +8,7 @@ List your company's handed-over extensions, and see which ones have a device sig
 | | |
 | --- | --- |
 | Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Auth | [API key](/guide/authentication#getting-a-key) |
 
 Only handed-over extensions are listed. Extensions that still ring on the Dwesk agent screen
 aren't. To hand over an extension, or give one back, ask your Dwesk contact.
@@ -100,7 +100,7 @@ network. Calls to it go on to the next step of your call flow.
 
 ## Error responses
 
-See [Gateway endpoints](/reference/errors#gateway-endpoints) for the error body.
+See [Gateway endpoints](/reference/errors) for the error body.
 
 | Status | `code` | Cause |
 | --- | --- | --- |

@@ -66,11 +66,12 @@ export default defineConfig({
       {
         text: 'API Reference',
         items: [
-          { text: 'Outbound Call', link: '/api/outbound-call' },
+          { text: 'Outbound Calls', link: '/api/outbound-call' },
           { text: 'Queue Number Upload', link: '/api/queue-upload' },
           { text: 'Content Upload', link: '/api/content-upload' },
           { text: 'Direct Agent Mapping', link: '/api/direct-mapping' },
           { text: 'Recording Export', link: '/api/recordings' },
+          { text: 'Customer Calls', link: '/api/customer-calls' },
           { text: 'Call Records', link: '/api/call-records' },
           { text: 'Call Record Counts', link: '/api/call-record-counts' },
           { text: 'IVR Call Summary', link: '/api/ivr-call-summary' },

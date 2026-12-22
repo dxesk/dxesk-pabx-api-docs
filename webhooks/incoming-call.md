@@ -34,7 +34,7 @@ doesn't produce one.
 
 ::: tip dateTime is ISO-8601 here
 This event uses full ISO-8601 with a timezone offset. The call-end events use
-`yyyy-MM-dd HH:mm:ss` with no offset, in server local time. The two need different
+`yyyy-MM-dd HH:mm:ss` with no offset, in Sri Lanka time. The two need different
 parsing.
 :::
 
@@ -74,6 +74,6 @@ Return `2xx` to acknowledge. Dwesk treats any other status as failed delivery, a
 
 ::: warning callId is not transactionId
 `callId` is a number Dwesk gives each inbound call. It has nothing to do with the
-`transactionId` you supply when scheduling outbound calls, and the two are not
+`X-Transaction-Id` you send when scheduling outbound calls, and the two are not
 interchangeable as correlation keys.
 :::

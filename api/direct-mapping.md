@@ -1,232 +1,182 @@
 # Direct Agent Mapping
 
-Assign a specific agent to a specific customer. While a mapping is active, calls from that
-customer to your hotline go straight to the assigned agent instead of running through the
-IVR and the normal queue distribution.
+Connect a customer to one agent. While the mapping is active, that customer's calls to your hotline
+ring the agent directly, without the menu or the queue.
 
-If your operators are X, Y and Z, and customer A should always reach X, you map A to X.
-Customer A then rings X directly, without hearing the menu or waiting in the queue.
+If your agents are X, Y and Z, and customer A should always reach X, map A to X.
 
-Mappings are time-bounded and can be revoked early.
+A mapping has a start and an end, and you can cancel it early. Both endpoints on this page need an
+[API key](/guide/authentication#getting-a-key) with the `mappings:write` scope.
 
-## Prerequisites
+## Before you start
 
-Direct mapping is off by default. It has to be enabled on your company and on each agent
-who should take mapped calls, and those settings are applied by the Dwesk team, not from
-your own admin login.
+Direct mapping is off by default. Ask your Dwesk contact to turn it on, and tell them:
 
-Ask your Dwesk contact to enable, and tell them:
+- which agents should take mapped calls
+- how long each agent's permission should last. It has its own end date, and mapped calls stop
+  reaching the agent after it
 
-- the company the mappings are for
-- which agents should be reachable through direct mapping
-- how long the agent permission should stay valid, since it carries its own end date and
-  mapped calls stop routing once it passes
+Until that is done you can create mappings, but calls keep going through the menu.
 
-Until that is done, `mapping/direct/add` will still accept requests and store mappings,
-but calls will keep going through the IVR.
+## Create a mapping
 
-## Create mapping
+<div class="endpoint"><span class="method">POST</span><span class="path">/direct-mappings</span></div>
 
-<div class="endpoint"><span class="method">POST</span><span class="path">/mapping/direct/add</span></div>
+### Body
 
-| | |
-| --- | --- |
-| Base | Middleware. See [Base URLs](/guide/environments). |
-| Content-Type | `application/json` |
-
-### Parameters
+`Content-Type: application/json`
 
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
-| `companyId` | Yes | Long | Your company identifier. |
-| `agentNumber` | Yes | String | The agent to route to, 9 or 10 digits. Must already be registered as an agent on this company. |
-| `customerNumber` | Yes | String | The customer to route from, 9 or 10 digits, or the literal `ANY` to match every caller on the hotline. |
-| `hotlineNumber` | Yes | String | The hotline the customer calls. Must be the hotline registered for this company. |
-| `validFrom` | No | String | Start of the window, `yyyy-MM-dd HH:mm:ss`. Defaults to now. |
-| `validUntil` | No | String | End of the window, `yyyy-MM-dd HH:mm:ss`. Defaults to now plus 24 hours. |
+| `agentNumber` | Yes | String | The phone number of the agent to ring. Must be an agent of your company. |
+| `customerNumber` | Yes | String | The customer's number, or `ANY` for every caller. |
+| `hotlineNumber` | Yes | String | Your company's hotline. |
+| `validFrom` | No | String | When the mapping starts, ISO 8601 with the offset. Default: now. |
+| `validUntil` | No | String | When it ends. Default: 24 hours after `validFrom`. |
 
-Both numbers are normalised before storage, so a leading zero is optional and a mapping
-created with `0761234567` matches a call from `761234567`.
-
-::: tip ANY routes the whole hotline to one agent
-`customerNumber: "ANY"` sends every caller on that hotline to the mapped agent for the
-whole window. It also conflicts with any other active mapping on the same hotline in an
-overlapping window, not only with one for the same customer, so it will block the
-per-customer mappings you already have.
-:::
+Numbers are 9 digits, or 10 starting with `0`. Both forms mean the same number.
 
 ### Request
 
 ::: code-group
 
 ```bash [cURL]
-curl -X POST 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/mapping/direct/add' \
+curl -X POST 'https://pabx.dwesk.cloud/gateway/v1/direct-mappings' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64' \
   -H 'Content-Type: application/json' \
   -d '{
-    "companyId": <YOUR_COMPANY_ID>,
     "agentNumber": "0761234567",
     "customerNumber": "0771234567",
     "hotlineNumber": "<YOUR_HOTLINE_NUMBER>",
-    "validFrom": "2026-09-17 10:00:00",
-    "validUntil": "2026-09-18 10:00:00"
+    "validFrom": "2026-12-28T10:00:00+05:30",
+    "validUntil": "2026-12-29T10:00:00+05:30"
   }'
 ```
 
 ```ts [TypeScript]
-interface CreateMappingRequest {
-  companyId: number;
-  agentNumber: string;
-  customerNumber: string;
-  hotlineNumber: string;
-  validFrom?: string;
-  validUntil?: string;
-}
+import { randomUUID } from "node:crypto";
 
-interface MappingResponse {
-  status: number;
-  message: string;
-  transactionId?: string;
-  numberToDial?: string;
-  role?: string;
-}
-
-async function createMapping(
-  body: CreateMappingRequest,
-): Promise<string> {
-  const res = await fetch(
-    "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/mapping/direct/add",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+async function createMapping(body: DirectMappingRequest): Promise<DirectMapping> {
+  const res = await fetch(`${process.env.DWESK_API_BASE}/direct-mappings`, {
+    method: "POST",
+    headers: {
+      "X-API-Key": process.env.DWESK_API_KEY!,
+      "X-Transaction-Id": randomUUID(),
+      "Content-Type": "application/json",
     },
-  );
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`direct-mappings ${res.status}: ${await res.text()}`);
 
-  const json = (await res.json()) as MappingResponse;
-
-  if (json.status !== 0 || !json.transactionId) {
-    throw new Error(`mapping failed: ${json.message}`);
-  }
-
-  return json.transactionId;
+  return (await res.json()) as DirectMapping;
 }
 ```
 
 :::
+
+`DirectMappingRequest` and `DirectMapping` are in [Types](/reference/types#direct-mappings).
 
 ### Success response
 
+`201 Created`
+
 ```json
 {
-  "status": 0,
-  "message": "Mapping created successfully",
-  "transactionId": "0f2b5e64-1a7c-4e1f-9d3a-2c8b41f6e7a0"
+  "id": 5821,
+  "agentNumber": "761234567",
+  "customerNumber": "771234567",
+  "hotlineNumber": "0112345678",
+  "validFrom": "2026-12-28T10:00:00+05:30",
+  "validUntil": "2026-12-29T10:00:00+05:30"
 }
 ```
 
-The response is flat. `transactionId` sits at the top level, not inside a `data` object.
-Two further fields, `numberToDial` and `role`, are defined on the response and omitted
-when null.
+Agent and customer numbers come back without the leading `0`. Save the `id`: you need it to cancel
+the mapping.
 
-::: tip Store the transactionId
-It is a server-generated UUID, not the `yyyyMMddHHmmss` convention used elsewhere in this
-API, and it is the only handle for revoking the mapping before it expires. Persist it
-alongside the agent and customer pair.
+### Error responses
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | One or more fields are wrong. `fields` names each one. |
+| `400` | `INVALID_PARAMETER` | The body isn't JSON. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `mappings:write`. |
+| `409` | `CONFLICT` | This customer already has a mapping on this hotline in that time. |
+
+[Error Codes](/reference/errors) has the errors every endpoint can return.
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are not valid",
+  "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64",
+  "fields": { "agentNumber": "must belong to this company" }
+}
+```
+
+### One mapping per customer at a time
+
+A customer can have only one active mapping on a hotline at any moment, whichever agent it is for.
+A second one for an overlapping time gets `409`. One that starts exactly when the other ends is fine.
+
+::: warning ANY takes the whole hotline
+`"customerNumber": "ANY"` sends every caller to one agent. It overlaps with every other mapping, so
+you can't create it while a customer has one, and you can't map a customer while it is active.
 :::
 
-### Errors
+## Cancel a mapping
 
-`status: 1` is a rejected request. `status: 3` is a server-side failure.
+<div class="endpoint"><span class="method delete">DELETE</span><span class="path">/direct-mappings/{id}</span></div>
 
-| Status | Message |
-| --- | --- |
-| 1 | Invalid Company ID |
-| 1 | Invalid Hotline Number or Hotline does not belong to this Company |
-| 1 | Invalid Agent Number. Must be 9 or 10 digits. |
-| 1 | Invalid Customer Number. Must be 9 or 10 digits or 'ANY'. |
-| 1 | Agent Number not found in PBX records for this Company. |
-| 1 | A mapping already exists for this Agent and Customer within the requested time period. |
-| 3 | Failed to create mapping |
-| 3 | Internal Server Error |
-| 3 | Invalid Request |
-
-::: warning status 0 means success here
-This endpoint uses `0` for success, not the `"001"` string the outbound-call endpoints
-return. Check for `status === 0`.
-:::
-
-## Invalidate mapping
-
-Deactivates a mapping before its `validUntil`, for example when a customer is reassigned
-to a different agent.
-
-<div class="endpoint"><span class="method">POST</span><span class="path">/mapping/direct/invalidate?transactionId=…</span></div>
-
-| Parameter | In | Required | Description |
-| --- | --- | --- | --- |
-| `transactionId` | Query | Yes | The ID returned when the mapping was created. |
+| Parameter | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | Path | Yes | Number | The `id` from the create response. |
 
 ::: code-group
 
 ```bash [cURL]
-curl -X POST 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/mapping/direct/invalidate?transactionId=<TRANSACTION_ID>'
+curl -X DELETE 'https://pabx.dwesk.cloud/gateway/v1/direct-mappings/5821' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 8a1d2f60-3f1c-4a52-b7de-5a0c6e9b7711'
 ```
 
 ```ts [TypeScript]
-async function invalidateMapping(transactionId: string): Promise<void> {
-  const url = new URL(
-    "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/mapping/direct/invalidate",
-  );
-  url.searchParams.set("transactionId", transactionId);
+import { randomUUID } from "node:crypto";
 
-  const res = await fetch(url, { method: "POST" });
-  const json = (await res.json()) as MappingResponse;
-
-  if (json.status !== 0) {
-    throw new Error(`invalidate failed: ${json.message}`);
-  }
+async function cancelMapping(id: number): Promise<void> {
+  const res = await fetch(`${process.env.DWESK_API_BASE}/direct-mappings/${id}`, {
+    method: "DELETE",
+    headers: {
+      "X-API-Key": process.env.DWESK_API_KEY!,
+      "X-Transaction-Id": randomUUID(),
+    },
+  });
+  if (!res.ok) throw new Error(`direct-mappings ${res.status}: ${await res.text()}`);
 }
 ```
 
 :::
 
-### Success response
+You get `204 No Content` with an empty body. Cancelling a mapping that is already cancelled or over
+also gives `204`, so it is safe to repeat.
 
-```json
-{
-  "status": 0,
-  "message": "Mapping invalidated successfully"
-}
-```
-
-### Errors
-
-| Status | Message | Cause |
+| Status | `code` | Why |
 | --- | --- | --- |
-| 1 | Transaction ID not found | No mapping with that ID exists. |
-| 1 | Mapping is already inactive | Invalidate was already called, or the window has expired. |
-| 3 | Internal Server Error | Unhandled failure. |
-| 3 | Invalid Request | `transactionId` could not be read. |
+| `400` | `INVALID_PARAMETER` | `id` isn't a number. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `mappings:write`. |
+| `404` | `NOT_FOUND` | Your company has no mapping with this `id`. |
 
-::: warning Some circulating documents give the path as `/direct/invalidate`
-The endpoint is `/mapping/direct/invalidate`, with the `/mapping` segment, matching the
-create path. A request to `/direct/invalidate` will not reach it.
-:::
+## Moving a customer to another agent
 
-## Reassigning a customer
-
-A mapping for the same agent, customer, hotline and an overlapping window is rejected, so
-moving a customer from one agent to another is invalidate then create, in that order:
+Cancel the old mapping first, then create the new one. The other way round gets `409`.
 
 ```ts
-await invalidateMapping(existingTransactionId);
+await cancelMapping(oldMappingId);
 
-const newTransactionId = await createMapping({
-  companyId,
+const mapping = await createMapping({
   agentNumber: "0762000001",
   customerNumber: "0771234567",
-  hotlineNumber,
+  hotlineNumber: process.env.DWESK_HOTLINE!,
 });
 ```
-
-Creating first fails with "A mapping already exists…" if the windows overlap.

@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Dwesk PABX
   text: API Documentation
-  tagline: Schedule outbound campaigns and surveys, upload call queues, manage DRM audio prompts, receive call webhooks as they happen, and pull your call data and IVR reports, and answer hotline calls in your own app.
+  tagline: Schedule campaign and survey calls, upload call queues and audio prompts, receive webhooks as calls happen, and get your call data, recordings and IVR reports.
   actions:
     - theme: brand
       text: Quickstart
@@ -15,22 +15,22 @@ hero:
 
 features:
   - title: Outbound Calling
-    details: Schedule a CAMPAIGN or SURVEY call to any number using pre-uploaded DRM content, with DTMF branching driven by a content map.
+    details: Schedule a campaign or survey call to any number with your own audio prompts, and read how each call went and which keys were pressed.
     link: /api/outbound-call
   - title: Queue Upload
-    details: Upload a CSV of lead IDs and customer numbers to schedule a dialler queue at a fixed start time.
+    details: Upload a CSV of lead IDs and customer numbers. The dialler calls them from the start time you choose and connects them to your agents.
     link: /api/queue-upload
-  - title: Content Management
-    details: Upload 8-bit 8 kHz mono WAV prompts to DRM and receive a contentId you can reference from any campaign.
+  - title: Content Upload
+    details: Upload a WAV prompt once, get a contentId back, and use it in any number of calls.
     link: /api/content-upload
   - title: Webhooks
     details: Push events for incoming calls, pre-connect notifications and call completion with a recording URL, plus a call records feed every 5 minutes.
     link: /webhooks/
   - title: Direct Agent Mapping
-    details: Assign a customer to a named agent so their calls skip the IVR and the queue and ring that agent directly.
+    details: Connect a customer to one agent, so their calls skip the menu and the queue and ring that agent.
     link: /api/direct-mapping
   - title: Recording Export
-    details: Request a ZIP of call recordings for a date range and recording type, and get back a download URL.
+    details: Get a download link for a ZIP with the call recordings of up to 31 days.
     link: /api/recordings
   - title: Your Own Dashboard
     details: Show the Dwesk PBX dashboard numbers in your own system. Get every call once, then the changes every 5 minutes, and count them with our rules.
@@ -41,7 +41,7 @@ features:
   - title: IVR Reports
     details: Get IVR flow reports, missed calls and agent call reports as a CSV file straight away, with the same filters as the portal.
     link: /api/ivr-reports
-  - title: Call Handover
-    details: Answer hotline calls in your own web or mobile app. Get SIP details for an extension, sign in with any WebRTC SIP library, and get a webhook when a call rings.
-    link: /guide/call-handover
+  - title: Customer Calls
+    details: Find every call with one customer, in and out, with the agents who were rung and the recording.
+    link: /api/customer-calls
 ---

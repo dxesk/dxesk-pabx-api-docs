@@ -1,36 +1,37 @@
 # Audio Requirements
 
-Every prompt the platform plays has to meet these constraints exactly. Upload them to
-[DRM](/api/content-upload) and reference the returned `contentId` from an
-[outbound call](/api/outbound-call).
+Every prompt you [upload](/api/content-upload) has to be in this format. It is the one telephone
+lines use.
 
 | Property | Requirement |
 | --- | --- |
-| Format | `.wav` only |
+| File | WAV, with a name that ends in `.wav` |
+| Encoding | A-law or mu-law. Plain PCM is refused. |
 | Bit depth | 8-bit |
 | Sample rate | 8000 Hz (8 kHz) |
 | Channels | Mono (single channel) |
+| Size | Up to 5 MB, about 10 minutes |
 
-Anything else is rejected.
+Anything else gets `400 VALIDATION_FAILED`, and `fields.file` says what is wrong.
 
 ## Converting
 
-`ffmpeg` handles all three constraints in one pass:
+`ffmpeg` does it all in one go:
 
 ```bash
-ffmpeg -i input.mp3 -ar 8000 -ac 1 -acodec pcm_u8 output.wav
+ffmpeg -i input.mp3 -ar 8000 -ac 1 -acodec pcm_mulaw output.wav
 ```
 
 | Flag | Sets |
 | --- | --- |
 | `-ar 8000` | 8 kHz sample rate |
 | `-ac 1` | Mono |
-| `-acodec pcm_u8` | 8-bit unsigned PCM |
+| `-acodec pcm_mulaw` | 8-bit mu-law. Use `pcm_alaw` for A-law. |
 
 With `sox`:
 
 ```bash
-sox input.wav -r 8000 -c 1 -b 8 -e unsigned-integer output.wav
+sox input.wav -r 8000 -c 1 -b 8 -e mu-law output.wav
 ```
 
 ## Verifying before upload
@@ -45,7 +46,7 @@ ffprobe -v error -show_entries stream=codec_name,sample_rate,channels \
 Expected:
 
 ```
-codec_name=pcm_u8
+codec_name=pcm_mulaw
 sample_rate=8000
 channels=1
 ```
@@ -63,16 +64,18 @@ export async function isValidPrompt(path: string): Promise<boolean> {
   if (buf.toString("ascii", 0, 4) !== "RIFF") return false;
   if (buf.toString("ascii", 8, 12) !== "WAVE") return false;
 
+  const encoding = buf.readUInt16LE(20);
   const channels = buf.readUInt16LE(22);
   const sampleRate = buf.readUInt32LE(24);
   const bitsPerSample = buf.readUInt16LE(34);
 
-  return channels === 1 && sampleRate === 8000 && bitsPerSample === 8;
+  const lawEncoded = encoding === 6 || encoding === 7;
+  return lawEncoded && channels === 1 && sampleRate === 8000 && bitsPerSample === 8;
 }
 ```
 
-This reads the canonical 44-byte header. Files carrying extra metadata chunks before
-`fmt ` need a real parser, but `ffmpeg` output with the flags above is canonical.
+`6` is A-law and `7` is mu-law. This reads the usual header, which is what the commands above write.
+A file with extra chunks before `fmt ` needs a real parser.
 
 ::: tip 8-bit at 8 kHz sounds thin, and that is expected
 These are telephony constraints, not quality settings. Record or synthesise at a higher
@@ -82,6 +85,5 @@ compounds the artefacts.
 
 ## Reuse over re-upload
 
-Content in DRM is independent of phone numbers. Upload a prompt once with
-[Content Upload](/api/content-upload), keep the `contentId`, and reference it from every
-[outbound call](/api/outbound-call) that needs it.
+A prompt isn't tied to a phone number. Upload it once with [Content Upload](/api/content-upload), keep
+the `contentId`, and use it in every [outbound call](/api/outbound-call) of the same service.

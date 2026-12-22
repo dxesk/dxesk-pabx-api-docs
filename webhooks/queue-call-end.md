@@ -100,7 +100,7 @@ app.post("/webhooks/dwesk/callend", async (req, res) => {
       outcome: event.status,
       cause: event.cause,
       durationSeconds: event.totalTime,
-      endedAt: new Date(event.endTime.replace(" ", "T")),
+      endedAt: new Date(event.endTime.replace(" ", "T") + "+05:30"),
     },
     update: { outcome: event.status, cause: event.cause },
   });

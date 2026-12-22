@@ -36,7 +36,7 @@ it still appears in your [call records](/api/call-records).
 
 | | |
 | --- | --- |
-| API key | An [API key](/guide/authentication#api-keys) for the gateway. You can use the key you already have. |
+| API key | An [API key](/guide/authentication#getting-a-key) for the gateway. You can use the key you already have. |
 | Handed-over extensions | Tell your Dwesk contact which extensions to hand over. [Phone Extensions](/api/phone-extensions) lists the ones you have. |
 | Webhook URL | An HTTPS URL on your server for the [Handed-Over Call](/webhooks/handover-call) webhook. We give you a signing secret for it. |
 | A WebRTC SIP client | Any SIP library that supports SIP over WebSocket and WebRTC. For example JsSIP or SIP.js in a browser, the same libraries with `react-native-webrtc` in a mobile app, or a WebRTC SIP library for Node.js or Python on a server. |

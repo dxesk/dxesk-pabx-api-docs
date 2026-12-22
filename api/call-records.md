@@ -9,8 +9,7 @@ cursor.
 
 | | |
 | --- | --- |
-| Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Scope | [`calls:read`](/guide/authentication#getting-a-key) |
 
 Read [Building Your Dashboard](/guide/build-your-dashboard) first. It explains when to call
 this endpoint and how to save what you get back.
@@ -200,6 +199,7 @@ This endpoint uses normal HTTP status codes. The body has a `code`, a `message` 
 | `400` | `MISSING_TRANSACTION_ID` | The `X-Transaction-Id` header is missing or empty. |
 | `400` | `INVALID_TRANSACTION_ID` | The transaction ID is longer than 64 characters or has characters that aren't allowed. |
 | `401` | `UNAUTHORIZED` | The `X-API-Key` header is missing or the key is wrong. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have the `calls:read` scope. |
 | `429` | `TOO_EARLY` | You already have everything and called before `nextPollAfter`. Wait `Retry-After` seconds. |
 | `429` | `RATE_LIMITED` | You sent more than 60 requests in a minute. Wait `Retry-After` seconds. |
 | `500`, `503` | `SERVER_ERROR` | Try the same request again later, with the same cursor. |

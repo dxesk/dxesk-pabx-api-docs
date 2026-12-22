@@ -46,7 +46,7 @@ A key also has **scopes**, which decide what it may do. Give each system only th
 A request outside the key's scopes gets `403`:
 
 ```json
-{ "code": "INSUFFICIENT_SCOPE", "message": "This API key cannot schedule calls", "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64" }
+{ "code": "INSUFFICIENT_SCOPE", "message": "This API key needs the calls:send scope", "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64" }
 ```
 
 ### Looking after your key
@@ -85,7 +85,6 @@ If the key is missing, wrong or cancelled, you get HTTP `401`:
 { "code": "UNAUTHORIZED", "message": "Missing or invalid API key", "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64" }
 ```
 
-
 ## Webhooks
 
 Webhooks go the other way: Dwesk calls your server. Your endpoint checks that a request
@@ -102,7 +101,7 @@ transaction ID and we can find exactly that request in our logs.
 | --- | --- |
 | Format | Any text or number, up to 64 characters. Letters, digits, `-`, `_`, `.` and `:` only. |
 | Recommended | A UUID, for example from `crypto.randomUUID()`. |
-| Unique | Use a new one for every request, including when you try a request again. |
+| Unique | Use a new one for every request. The one exception is [below](#sending-a-request-again). |
 | Keep it | Log it on your side together with what you sent. |
 
 We send the same value back in the `X-Transaction-Id` response header, and in the
@@ -124,6 +123,15 @@ const res = await fetch(url, {
   },
 });
 ```
+
+### Sending a request again
+
+Two endpoints check that a transaction ID is used only once:
+[`POST /outbound-calls`](/api/outbound-call) and [`POST /queue-uploads`](/api/queue-upload). If you send
+one of these and get no answer, send it again with the **same** transaction ID. If the first request
+had gone through you get `409 CONFLICT`, and nobody is called twice.
+
+### Reporting a problem
 
 When you contact us about a problem, send the transaction ID, the time of the request and the
 endpoint you called.

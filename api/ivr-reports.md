@@ -8,8 +8,7 @@ sends you the CSV straight away.
 
 | | |
 | --- | --- |
-| Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Scope | [`calls:read`](/guide/authentication#getting-a-key) |
 | Returns | `text/csv` |
 
 ## Parameters
@@ -315,6 +314,7 @@ Errors come back as JSON, not CSV. The body has a `code`, a `message` and your `
 | `400` | `MISSING_TRANSACTION_ID` | The `X-Transaction-Id` header is missing or empty. |
 | `400` | `INVALID_TRANSACTION_ID` | The transaction ID is longer than 64 characters or has characters that aren't allowed. |
 | `401` | `UNAUTHORIZED` | The `X-API-Key` header is missing or the key is wrong. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have the `calls:read` scope. |
 | `403` | `FEATURE_NOT_ENABLED` | This report, `type` or `filter` isn't turned on for your company. |
 | `404` | `FLOW_NOT_FOUND` | Your company has no flow with this `flowId`. |
 | `404` | `AGENT_NOT_FOUND` | Your company has no agent with this `agentCli`. |

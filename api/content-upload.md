@@ -1,82 +1,66 @@
 # Content Upload
 
-Upload an audio prompt to DRM and receive a `contentId`. Content is independent of phone
-numbers, so you upload once and reference the ID from any number of
-[outbound calls](/api/outbound-call).
+Upload an audio prompt and get back a `contentId`. Upload a prompt once and use its ID in as many
+[outbound calls](/api/outbound-call) as you like.
 
-<div class="endpoint"><span class="method">POST</span><span class="path">/api/content/v1/add</span></div>
+<div class="endpoint"><span class="method">POST</span><span class="path">/contents</span></div>
 
 | | |
 | --- | --- |
-| Base | Web, not middleware. See [Environments](/guide/environments). |
-| Full path | `<web base>/api/content/v1/add` |
-| Auth | [Basic](/guide/authentication) |
+| Scope | [`contents:write`](/guide/authentication#getting-a-key) |
 | Content-Type | `multipart/form-data` |
 
-::: warning Different host from the other endpoints
-This is the only endpoint served by the web host rather than the middleware host. Using
-the middleware base here returns a 404.
-:::
+## Parts
 
-## Parameters
-
-| Parameter | Required | Type | Description |
+| Part | Required | Content | Description |
 | --- | --- | --- | --- |
-| `attachment` | Yes | File | The `.wav` prompt. Must be 8-bit, 8 kHz, mono. |
-| `serviceId` | Yes | String | Service identifier, e.g. `10042.1.1999.2000`. |
-| `agentId` | No | Long | Agent the content is filed under. Defaults to the authenticated agent. |
-| `description` | No | String | Human-readable label shown in the DRM interface. |
-| `info1` … `info25` | No | String | Free-form metadata slots. Send empty strings for slots you do not use. |
+| `file` | Yes | WAV file, up to 5 MB | A-law or mu-law, 8-bit, 8 kHz, mono, with a name that ends in `.wav`. [Audio Requirements](/reference/audio) shows how to convert a file. |
+| `meta` | Yes | JSON | The fields below, with the part's own `Content-Type: application/json`. |
+
+| `meta` field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `serviceId` | Yes | String | The service the prompt belongs to, such as `10042.1.1999.2000`. Use the same one when you schedule the call. |
+| `agentId` | Yes | Number | The Dwesk ID of the agent the prompt is saved under. This is the agent's ID in Dwesk, not their extension or phone number. The agent needs permission to add content. |
 
 ## Request
 
 ::: code-group
 
 ```bash [cURL]
-curl -X POST 'https://dxesk-web-node7-server-farm-6.dxesk.cloud/dwesk/api/content/v1/add' \
-  -H 'Authorization: Basic <BASE64_USER_COLON_PASS>' \
-  -F 'attachment=@"./welcome.wav";type=audio/wav' \
-  -F 'serviceId=<YOUR_SERVICE_ID>' \
-  -F 'agentId=<YOUR_AGENT_ID>' \
-  -F 'description=welcome prompt' \
-  -F 'info1=20211025' \
-  -F 'info2=100000'
+curl -X POST 'https://pabx.dwesk.cloud/gateway/v1/contents' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64' \
+  -F 'file=@./welcome.wav;type=audio/wav' \
+  -F 'meta={"serviceId": "<YOUR_SERVICE_ID>", "agentId": 1234};type=application/json'
 ```
 
 ```ts [TypeScript]
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
 
-interface ContentUploadResponse {
-  status: number;
-  msg: string;
-  contentId: number;
-  service: string | null;
-}
-
-async function uploadContent(
-  path: string,
-  description: string,
-): Promise<number> {
-  const wav = await readFile(path);
+async function uploadContent(path: string): Promise<number> {
+  const meta = {
+    serviceId: process.env.DWESK_SERVICE_ID,
+    agentId: Number(process.env.DWESK_AGENT_ID),
+  };
 
   const form = new FormData();
-  form.set("attachment", new Blob([wav], { type: "audio/wav" }), "prompt.wav");
-  form.set("serviceId", process.env.DWESK_SERVICE_ID!);
-  form.set("agentId", process.env.DWESK_AGENT_ID!);
-  form.set("description", description);
+  form.set("file", new Blob([await readFile(path)], { type: "audio/wav" }), basename(path));
+  form.set("meta", new Blob([JSON.stringify(meta)], { type: "application/json" }));
 
-  const res = await fetch(
-    "https://dxesk-web-node7-server-farm-6.dxesk.cloud/dwesk/api/content/v1/add",
-    { method: "POST", headers: { Authorization: auth }, body: form },
-  );
+  const res = await fetch(`${process.env.DWESK_API_BASE}/contents`, {
+    method: "POST",
+    headers: {
+      "X-API-Key": process.env.DWESK_API_KEY!,
+      "X-Transaction-Id": randomUUID(),
+    },
+    body: form,
+  });
+  if (!res.ok) throw new Error(`contents ${res.status}: ${await res.text()}`);
 
-  const json = (await res.json()) as ContentUploadResponse;
-
-  if (json.status !== 200) {
-    throw new Error(`content upload failed: ${json.msg}`);
-  }
-
-  return json.contentId;
+  const { contentId } = (await res.json()) as { contentId: number };
+  return contentId;
 }
 ```
 
@@ -84,59 +68,50 @@ async function uploadContent(
 
 ## Success response
 
-`200 OK`
+`201 Created`
 
 ```json
 {
-  "status": 200,
-  "msg": "success",
-  "contentId": 91,
-  "service": null
+  "contentId": 40010,
+  "serviceId": "10042.1.1999.2000",
+  "agentId": 1234
 }
 ```
 
-::: tip status is a number here
-The middleware endpoints return a `status` string such as `"001"`. This one returns a
-numeric `status` mirroring the HTTP code, and names the text field `msg` rather than
-`message`. A middleware response parser will not work here.
+Save the `contentId`. A new prompt can take up to a minute to reach the phone system. If you schedule
+a call with it before then, you get a field error asking you to try again in a minute.
+
+::: warning Uploading twice makes two prompts
+This endpoint doesn't check whether you've sent a file before. If you get no answer and send it
+again, you may end up with two copies. That does no harm: use the ID you got back.
 :::
 
 ## Error responses
 
-The HTTP status is `200` on every outcome, and `status` in the body carries the result.
-Success mirrors the DRM status, which is `200`.
-
-| status | msg | Cause |
+| Status | `code` | Why |
 | --- | --- | --- |
-| `2` | Internal Server Error! | Unhandled failure during upload. |
-| `3` | Session Not Found! | No authenticated session, so the request was not signed in. |
-| `4` | Empty File! | No `attachment` was sent. |
-| `5` | Empty Service ID! | No `serviceId` was sent. |
-| `6` | Service Not Found! | `serviceId` does not belong to the agent's company. |
-| `7` | (from DRM) | DRM rejected the upload with a 401. |
+| `400` | `VALIDATION_FAILED` | A field, a part or the file is wrong. `fields` says which. |
+| `400` | `INVALID_PARAMETER` | The body isn't `multipart/form-data`, or `meta` isn't JSON or has no `application/json` content type. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `contents:write`. |
+| `413` | `FILE_TOO_LARGE` | The file is over 5 MB. |
+| `503` | `SERVER_ERROR` | Prompts can't be saved right now. Try again later. |
+
+[Error Codes](/reference/errors) has the errors every endpoint can return.
 
 ```json
-{ "status": 6, "msg": "Service Not Found!", "contentId": 0 }
+{
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are not valid",
+  "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64",
+  "fields": { "file": "must be A-law or mu-law" }
+}
 ```
 
-::: warning serviceId is checked against the agent's company
-The service lookup uses the company of the agent resolved from `agentId`, falling back to
-the authenticated agent. A valid `serviceId` from a different company returns `6`.
-:::
-
-Pass the returned `contentId` to an [outbound call](/api/outbound-call):
-
-```ts
-const contentId = await uploadContent("./welcome.wav", "welcome prompt");
-
-await scheduleCampaign({
-  toNumber: "0781234567",
-  contentId: String(contentId),
-  // ...
-});
-```
-
-## Audio requirements
-
-Only `.wav` is accepted, and it must be 8-bit, 8 kHz, mono. Files that do not match are
-rejected. [Audio Requirements](/reference/audio) has a one-line `ffmpeg` conversion.
+| Field | Message | Why |
+| --- | --- | --- |
+| `file` | `name must end in .wav` | The file name has another ending. |
+| `file` | `is not a WAV file` | The content isn't WAV, whatever the name says. |
+| `file` | `must be A-law or mu-law`, `must be 8 bit`, `must be mono`, `must be 8 kHz` | [Convert](/reference/audio#converting) the file first. |
+| `serviceId` | `is not a service of this company` | The service doesn't exist or isn't yours. |
+| `agentId` | `is not an agent of this company` | No agent of your company has this ID. |
+| `agentId` | `may not add content` | The agent doesn't have permission to add content. |

@@ -1,156 +1,145 @@
 # Recording Export
 
-Request a bulk export of call recordings for a date range. The platform assembles a ZIP
-and returns a download URL.
+Get the call recordings of a date range as one ZIP file. You ask for the export and get a download
+link that works for 24 hours.
 
-<div class="endpoint"><span class="method get">GET</span><span class="path">/download/call-recordings</span></div>
+<div class="endpoint"><span class="method">POST</span><span class="path">/recording-exports</span></div>
 
 | | |
 | --- | --- |
-| Base | Middleware. See [Environments](/guide/environments). |
-| Auth | [Basic](/guide/authentication) |
+| Scope | [`calls:read`](/guide/authentication#getting-a-key) |
+| Content-Type | `application/json` |
 
-::: tip Single recordings arrive by webhook
-You do not need this endpoint for a single call's recording. The
-[Connect Agent Call End webhook](/webhooks/connect-agent-call-end) includes a
-`recordingUrl` for every answered call that was recorded. The export is for backfills and
-reporting.
+::: tip Only need one recording?
+Use [Customer Calls](/api/customer-calls#download-a-recording), the
+[IVR Call Summary](/api/ivr-call-summary), or the `recordingUrl` in the
+[Connect Agent Call End webhook](/webhooks/connect-agent-call-end).
 :::
 
-## Parameters
+## Body
 
-| Parameter | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `companyId` | Query | Yes | Long | Your company identifier. |
-| `recordingType` | Query | Yes | String | Which recordings to include. Values are listed below. |
-| `sDate` | Query | Yes | String | Start date, `yyyy-MM-dd`. |
-| `eDate` | Query | Yes | String | End date, `yyyy-MM-dd`. |
-| `flowId` | Query | Yes | Long | The call flow to export from. |
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `type` | Yes | String | Which recordings to export. See below. |
+| `flowId` | Yes | Number | The call flow to export from. For `QUEUE_VOICEMAIL`, the queue ID. |
+| `from` | Yes | String | First day, `yyyy-MM-dd`. |
+| `to` | Yes | String | Last day, `yyyy-MM-dd`, included. At most 31 days in all. |
 
-### Recording types
-
-| Value | Contents |
+| `type` | What's in it |
 | --- | --- |
-| `IVR_VOICEMAIL_ALL` | Voicemail left in the IVR. |
-| `QUEUE_VOICEMAIL_ALL` | Voicemail left while waiting in a queue. |
-| `OUT_DIAL_CALLS` | Outbound dialled calls. |
-| `CONNECT_AGENT` | Calls connected through to an agent. |
+| `CONNECT_AGENT` | Calls connected to an agent. |
+| `OUT_DIAL` | Calls your agents made. |
+| `IVR_VOICEMAIL` | Voicemails left in the menu. |
+| `QUEUE_VOICEMAIL` | Voicemails left while waiting in a queue. |
+
+Days are Sri Lanka time.
 
 ## Request
 
 ::: code-group
 
 ```bash [cURL]
-curl -X GET 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/download/call-recordings?companyId=<YOUR_COMPANY_ID>&recordingType=CONNECT_AGENT&sDate=2026-09-01&eDate=2026-09-17&flowId=123' \
-  -H 'Authorization: Basic <BASE64_USER_COLON_PASS>'
+curl -X POST 'https://pabx.dwesk.cloud/gateway/v1/recording-exports' \
+  -H 'X-API-Key: <YOUR_API_KEY>' \
+  -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64' \
+  -H 'Content-Type: application/json' \
+  -d '{ "type": "CONNECT_AGENT", "flowId": 667, "from": "2026-12-01", "to": "2026-12-07" }'
 ```
 
 ```ts [TypeScript]
-type RecordingType =
-  | "IVR_VOICEMAIL_ALL"
-  | "QUEUE_VOICEMAIL_ALL"
-  | "OUT_DIAL_CALLS"
-  | "CONNECT_AGENT";
+import { randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
-interface ExportResponse {
-  status: string;
-  statusCode: string;
-  companyId?: number;
-  cdr?: unknown[];
-  txId?: string;
-  readyTime?: string;
-  url?: string;
-}
+const res = await fetch(`${process.env.DWESK_API_BASE}/recording-exports`, {
+  method: "POST",
+  headers: {
+    "X-API-Key": process.env.DWESK_API_KEY!,
+    "X-Transaction-Id": randomUUID(),
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    type: "CONNECT_AGENT",
+    flowId: 667,
+    from: "2026-12-01",
+    to: "2026-12-07",
+  }),
+});
+if (!res.ok) throw new Error(`recording-exports ${res.status}: ${await res.text()}`);
+const { url } = (await res.json()) as { url: string };
 
-async function exportRecordings(opts: {
-  companyId: string;
-  recordingType: RecordingType;
-  sDate: string;
-  eDate: string;
-  flowId: string;
-}): Promise<ExportResponse> {
-  const url = new URL(
-    "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/download/call-recordings",
-  );
-
-  for (const [k, v] of Object.entries(opts)) {
-    url.searchParams.set(k, v);
-  }
-
-  const res = await fetch(url, { headers: { Authorization: auth } });
-  return (await res.json()) as ExportResponse;
-}
+const zip = await fetch(url);
+if (!zip.ok) throw new Error(`download ${zip.status}`);
+await pipeline(Readable.fromWeb(zip.body as any), createWriteStream("recordings.zip"));
 ```
 
 :::
 
 ## Success response
 
-`200 OK`
+`201 Created`
 
 ```json
 {
-  "status": "SUCCESS",
-  "statusCode": "0000",
-  "txId": "123456789",
-  "readyTime": "2026-09-17 14:30:00",
-  "url": "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/download?path=123456789_20260917_142500.zip"
+  "url": "https://pabx.dwesk.cloud/gateway/links/recording-exports?company=1005&type=CONNECT_AGENT&flowId=667&from=2026-12-01&to=2026-12-07&expires=1798014600&signature=...",
+  "expiresAt": "2026-12-23T14:00:00+05:30",
+  "calls": 214,
+  "recordings": 198
 }
 ```
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `status` | String | `SUCCESS` when the export was accepted. |
-| `statusCode` | String | `0000` on success. |
-| `txId` | String | Platform-generated export identifier. |
-| `readyTime` | String | When the archive is expected to be available. |
-| `url` | String | Where to download the ZIP. |
-| `companyId` | Long | Echoed from the request. |
-| `cdr` | Array | Call detail records covering the exported calls. |
-
-## Error responses
-
-The HTTP status is `200` on every outcome. A failure sets `status` to `FAILED`.
-
-| statusCode | Cause |
-| --- | --- |
-| `0008` | The `Authorization` header is missing, is not Basic, is malformed, or the username is not a known PBX agent. |
-| `0009` | Unhandled failure while building the export. |
-
-```json
-{ "status": "FAILED", "statusCode": "0008" }
-```
-
-::: warning flowId has no default
-`flowId` is required. Leaving it out fails at the framework level before the handler runs,
-so you get a Spring error page rather than a `FAILED` body.
-:::
-
-::: warning The archive may not be ready immediately
-`readyTime` can be in the future for large ranges. Download after that time rather than
-straight away, and expect to retry. The download URL needs the same `Authorization` header
-as the export request.
-:::
+| `url` | String | Where to download the ZIP. Use it exactly as it is. |
+| `expiresAt` | String | When the link stops working. |
+| `calls` | Number | Calls in the range. |
+| `recordings` | Number | How many of them have a recording. |
 
 ## Downloading
 
-```ts
-import { writeFile } from "node:fs/promises";
+The link is ready at once. It needs no API key and no transaction ID, so a browser can open it, and
+you can use it more than once until it expires.
 
-const { url, readyTime } = await exportRecordings({
-  companyId: process.env.DWESK_COMPANY_ID!,
-  recordingType: "CONNECT_AGENT",
-  sDate: "2026-09-01",
-  eDate: "2026-09-17",
-  flowId: process.env.DWESK_FLOW_ID!,
-});
+::: danger Treat the link like a password
+Anyone who has it can download the recordings. Don't put it in a public place or a shared chat.
+:::
 
-const wait = new Date(readyTime!.replace(" ", "T")).getTime() - Date.now();
-if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+The ZIP is built while it downloads, so a big one takes time and has no known size at the start.
+Save it straight to disk, as in the example, rather than holding it in memory.
 
-const zip = await fetch(url!, { headers: { Authorization: auth } });
-await writeFile("./recordings.zip", Buffer.from(await zip.arrayBuffer()));
-```
+### What's in the ZIP
 
-Narrow the date range if an export is large. A month of `CONNECT_AGENT` audio produces a
-big archive.
+First `calls.csv`, with a row for every call, then the audio files.
+
+| Column | Description |
+| --- | --- |
+| `id` | Dwesk's ID for the call. |
+| `from`, `to` | The two numbers. In `CONNECT_AGENT` and `OUT_DIAL`, `from` is the agent. In the voicemail types it is the caller. |
+| `startTime`, `endTime` | ISO 8601 with the offset. |
+| `file` | The name of the audio file in the ZIP. Empty when the call has no recording. |
+
+Calls are newest first. If there were no calls, the ZIP holds only the CSV with its header.
+
+## Error responses
+
+When you ask for the export:
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | One or more fields are wrong. `fields` names each one. |
+| `400` | `INVALID_PARAMETER` | The body isn't JSON. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `calls:read`. |
+
+An export can hold up to 20,000 calls. Above that, `fields.to` is
+`too many calls, choose fewer days`.
+
+When you download:
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `403` | `INVALID_LINK` | The link was changed or cut off. |
+| `410` | `LINK_EXPIRED` | The link is older than 24 hours. Ask for a new export. |
+| `429` | `RATE_LIMITED` | Too many exports are downloading at the moment. Wait `Retry-After` seconds. |
+
+[Error Codes](/reference/errors) has the errors every endpoint can return.

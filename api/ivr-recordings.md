@@ -6,8 +6,7 @@ Download the recording of one call from the [IVR Call Summary](/api/ivr-call-sum
 
 | | |
 | --- | --- |
-| Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Scope | [`calls:read`](/guide/authentication#getting-a-key) |
 
 You don't build this URL yourself. Every item in the IVR Call Summary that has a recording
 comes with a `recordingUrl`. Call that URL with your API key.
@@ -71,6 +70,7 @@ Errors come back as JSON, not audio.
 | `400` | `MISSING_TRANSACTION_ID` | The `X-Transaction-Id` header is missing or empty. |
 | `400` | `INVALID_TRANSACTION_ID` | The transaction ID is longer than 64 characters or has characters that aren't allowed. |
 | `401` | `UNAUTHORIZED` | The `X-API-Key` header is missing or the key is wrong. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have the `calls:read` scope. |
 | `403` | `FEATURE_NOT_ENABLED` | Recordings aren't turned on for your company. |
 | `404` | `RECORDING_NOT_FOUND` | There is no call with this `id` for your company, or it has no recording. |
 | `429` | `RATE_LIMITED` | You sent more than 60 requests in a minute. Wait `Retry-After` seconds. |

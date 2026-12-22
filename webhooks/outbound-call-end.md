@@ -1,6 +1,6 @@
 # Outbound Call End Webhook
 
-Sent when a call scheduled via [`POST /api/outbound-call`](/api/outbound-call) finishes.
+Sent when a call you scheduled with [`POST /outbound-calls`](/api/outbound-call) finishes.
 This is where a campaign or survey reports its outcome, and for surveys it also reports
 every key the customer pressed.
 
@@ -18,7 +18,7 @@ every key the customer pressed.
 | `callStatus` | String | `SUCCESS` or `FAILED`. |
 | `answeredTime` | String | When the customer answered. Left out when they didn't. |
 | `endTime` | String | When the call ended. |
-| `transactionId` | String | The ID you supplied when scheduling the call. |
+| `transactionId` | String | The `X-Transaction-Id` you scheduled the call with. |
 | `surveySummary` | String | *Survey only.* Human-readable summary of the inputs. Left out when there is nothing to report. |
 | `surveyInteractions` | Array | *Survey only.* Ordered list of what the customer pressed. Left out when nothing was recorded. |
 | `surveyInteractions[].step` | Number | Position in the survey sequence. |
@@ -31,7 +31,7 @@ every key the customer pressed.
   "customerCli": "0771234567",
   "answeredTime": "2026-09-17 10:44:20",
   "endTime": "2026-09-17 10:45:30",
-  "transactionId": "20260917104400",
+  "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64",
   "callStatus": "SUCCESS"
 }
 ```
@@ -43,7 +43,7 @@ every key the customer pressed.
   "customerCli": "0771234567",
   "answeredTime": "2026-09-17 10:44:20",
   "endTime": "2026-09-17 10:45:30",
-  "transactionId": "20260917104401",
+  "transactionId": "8a1d2f60-3f1c-4a52-b7de-5a0c6e9b7711",
   "callStatus": "SUCCESS",
   "surveySummary": "MENU_PROMPT played user pressed valid input: 4",
   "surveyInteractions": [
@@ -89,9 +89,9 @@ app.post("/webhooks/dwesk/outbound-end", async (req, res) => {
       number: event.customerCli,
       outcome: event.callStatus,
       answeredAt: event.answeredTime
-        ? new Date(event.answeredTime.replace(" ", "T"))
+        ? new Date(event.answeredTime.replace(" ", "T") + "+05:30")
         : null,
-      endedAt: new Date(event.endTime.replace(" ", "T")),
+      endedAt: new Date(event.endTime.replace(" ", "T") + "+05:30"),
       responses: event.surveyInteractions ?? [],
     },
     update: { outcome: event.callStatus },
@@ -118,8 +118,13 @@ function lastAnswer(event: OutboundCallEndWebhook): string | null {
 Read `surveyInteractions` rather than parsing `surveySummary`. The summary is free text
 written for humans, and its wording is not a stable contract.
 
+::: tip Missed a webhook?
+[`GET /outbound-calls`](/api/outbound-call#results) returns the same outcome for any call you
+scheduled.
+:::
+
 ::: tip Match against what you scheduled
-The webhook does not repeat `type`, `contentId`, or `contentMapping`. Look those up from
+The webhook does not repeat `type`, `contentId` or `contents`. Look those up from
 your own record keyed on `transactionId` to know whether a given `input` meant "yes",
 "interested", or something else.
 :::

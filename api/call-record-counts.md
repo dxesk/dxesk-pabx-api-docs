@@ -8,8 +8,7 @@ same numbers as ours.
 
 | | |
 | --- | --- |
-| Base | Gateway. See [Base URLs](/guide/environments). |
-| Auth | [API key](/guide/authentication#api-keys) |
+| Scope | [`calls:read`](/guide/authentication#getting-a-key) |
 
 ## Parameters
 
@@ -130,5 +129,6 @@ match exactly while calls are going on. Compare yesterday and earlier.
 | `400` | `MISSING_TRANSACTION_ID` | The `X-Transaction-Id` header is missing or empty. |
 | `400` | `INVALID_TRANSACTION_ID` | The transaction ID is longer than 64 characters or has characters that aren't allowed. |
 | `401` | `UNAUTHORIZED` | The `X-API-Key` header is missing or the key is wrong. |
+| `403` | `INSUFFICIENT_SCOPE` | The key doesn't have the `calls:read` scope. |
 | `429` | `RATE_LIMITED` | You sent more than 60 requests in a minute. Wait `Retry-After` seconds. |
 | `500`, `503` | `SERVER_ERROR` | Try again later. |

@@ -1,148 +1,160 @@
 # TypeScript Setup
 
-Every endpoint is reachable with the built-in `fetch`, so you do not need any
-dependencies. The snippets on this site assume Node 18+, or any runtime with the WHATWG
-fetch and `FormData` globals.
+You don't need an SDK. The examples on this site use the `fetch` and `FormData` that come with
+Node 18 and later.
 
 ## Configuration
 
-```ts
-export const dwesk = {
-  middleware:
-    "https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware",
-  web: "https://dxesk-web-node7-server-farm-6.dxesk.cloud/dwesk",
-  auth:
-    "Basic " +
-    Buffer.from(
-      `${process.env.DWESK_USER}:${process.env.DWESK_PASS}`,
-    ).toString("base64"),
-  gateway: process.env.DWESK_GATEWAY_BASE!,
-  apiKey: process.env.DWESK_API_KEY!,
-};
+```bash
+DWESK_API_BASE=https://pabx.dwesk.cloud/gateway/v1
+DWESK_API_KEY=dxk_...
 ```
 
-`gateway` and `apiKey` are only needed for the gateway endpoints: call records (see
-[Building Your Dashboard](/guide/build-your-dashboard)) and the IVR call summary and reports.
-Your Dwesk contact gives you both. Read the gateway base URL from the environment rather than
-writing it into your code, so you can point it at a different address without a code change.
+## A small client
 
-Every gateway request also needs a new `X-Transaction-Id`. A small helper keeps both headers
-in one place:
+Every endpoint takes the same two headers and returns the same error shape, so one function covers
+them all:
 
 ```ts
 import { randomUUID } from "node:crypto";
 
-export function gatewayHeaders(): Record<string, string> {
-  return {
-    "X-API-Key": dwesk.apiKey,
-    "X-Transaction-Id": randomUUID(),
-  };
-}
-```
-
-## A typed request helper
-
-Most endpoints return a `status` string carrying the real outcome, so checking `res.ok`
-on its own is not enough. This helper folds both checks into one place:
-
-```ts
-export interface DweskResponse {
-  status: string;
-  message: string;
-  transactionId?: string;
-}
-
 export class DweskError extends Error {
   constructor(
+    readonly status: number,
     readonly code: string,
     message: string,
-    readonly httpStatus: number,
-    readonly body: unknown,
+    readonly transactionId: string | null,
+    readonly fields: Record<string, string> = {},
+    readonly retryAfter: number | null = null,
   ) {
     super(message);
     this.name = "DweskError";
   }
 }
 
-export async function request<T extends DweskResponse>(
-  url: string,
-  body: BodyInit,
-  contentType?: string,
+interface Options {
+  query?: Record<string, string | number | undefined>;
+  json?: unknown;
+  form?: FormData;
+  transactionId?: string;
+}
+
+export async function dwesk<T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  { query = {}, json, form, transactionId = randomUUID() }: Options = {},
 ): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: dwesk.auth,
-      ...(contentType ? { "Content-Type": contentType } : {}),
-    },
-    body,
-  });
-
-  const json = (await res.json()) as T;
-
-  if (!res.ok || (json.status !== "001" && json.status !== "0")) {
-    throw new DweskError(json.status, json.message, res.status, json);
+  const url = new URL(process.env.DWESK_API_BASE + path);
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined) url.searchParams.set(name, String(value));
   }
 
-  return json;
+  const res = await fetch(url, {
+    method,
+    headers: {
+      "X-API-Key": process.env.DWESK_API_KEY!,
+      "X-Transaction-Id": transactionId,
+      ...(json === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    const retryAfter = res.headers.get("Retry-After");
+    throw new DweskError(
+      res.status,
+      error.code ?? "UNKNOWN",
+      error.message ?? res.statusText,
+      error.transactionId ?? transactionId,
+      error.fields,
+      retryAfter ? Number(retryAfter) : null,
+    );
+  }
+
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
+```
+
+This is for the endpoints that answer with JSON. For audio and CSV, call `fetch` yourself and read
+the body as a file.
+
+## Using it
+
+Read a list. `URLSearchParams` encodes the `+` in the times for you:
+
+```ts
+const page = await dwesk<CustomerCallPage>("GET", "/customer-calls", {
+  query: {
+    customerNumber: "0771234567",
+    from: "2026-12-01T00:00:00+05:30",
+    to: "2027-01-01T00:00:00+05:30",
+  },
+});
+```
+
+Send JSON:
+
+```ts
+const call = await dwesk<ScheduledCall>("POST", "/outbound-calls", {
+  transactionId: order.callReference,
+  json: {
+    type: "CAMPAIGN",
+    toNumber: "0771234567",
+    startTime: "2026-12-28T11:00:00+05:30",
+    serviceId: process.env.DWESK_SERVICE_ID,
+    contentId: 40010,
+  },
+});
+```
+
+Upload a file. The file goes in `file`, and everything else as JSON in `meta`:
+
+```ts
+function upload(file: Blob, fileName: string, meta: object): FormData {
+  const form = new FormData();
+  form.set("file", file, fileName);
+  form.set("meta", new Blob([JSON.stringify(meta)], { type: "application/json" }));
+  return form;
+}
+
+const result = await dwesk<QueueUpload>("POST", "/queue-uploads", {
+  form: upload(new Blob([csv], { type: "text/csv" }), "numbers.csv", {
+    queueId: 94638,
+    startTime: "2026-12-28T09:00:00+05:30",
+  }),
+});
 ```
 
 ::: tip Let FormData set its own Content-Type
-When the body is a `FormData`, leave `Content-Type` out entirely. The runtime generates
-the header along with the multipart boundary. Setting it yourself produces a malformed
-request.
+Don't add a `Content-Type` header when you send a `FormData`. `fetch` adds it with the multipart
+boundary, and your own would break the request.
 :::
 
-## Transaction IDs
-
-The platform expects a `yyyyMMddHHmmss` transaction ID that is unique per request. Under
-load, two requests inside the same second collide, so guard against it:
+## Handling errors
 
 ```ts
-let last = "";
+try {
+  await dwesk("POST", "/outbound-calls", { transactionId, json: body });
+} catch (error) {
+  if (!(error instanceof DweskError)) throw error;
 
-export function transactionId(): string {
-  const id = new Date()
-    .toISOString()
-    .replace(/[-:T]/g, "")
-    .slice(0, 14);
-
-  if (id === last) {
-    // same second: the platform requires uniqueness, so bump into the next
-    return String(BigInt(id) + 1n);
+  if (error.code === "VALIDATION_FAILED") {
+    console.error("fix these fields", error.fields);
+  } else if (error.code === "CONFLICT") {
+    console.log("already scheduled", transactionId);
+  } else if (error.status === 429 || error.status >= 500) {
+    scheduleRetry(error.retryAfter ?? 60);
+  } else {
+    throw error;
   }
-
-  last = id;
-  return id;
 }
 ```
 
-Store the returned ID against your own record before you send the request. It is the only
-key that ties a webhook back to the call you scheduled.
+Branch on `code`, never on `message`. Save the transaction ID with your own record before you send
+the request, so you can look the call up later. See
+[Transaction IDs](/guide/authentication#transaction-ids).
 
-## Form encoding
+## Types
 
-`POST /api/outbound-call` takes `application/x-www-form-urlencoded`:
-
-```ts
-const body = new URLSearchParams({
-  toNumber: "0771234567",
-  transactionId: transactionId(),
-  companyId: process.env.DWESK_COMPANY_ID!,
-  serviceId: process.env.DWESK_SERVICE_ID!,
-  startTime: "2026-09-17 11:00:00",
-  type: "CAMPAIGN",
-  contentId: "91",
-});
-
-await request(`${dwesk.middleware}/api/outbound-call`, body);
-```
-
-`URLSearchParams` sets `Content-Type` automatically, so the third argument goes unused
-here too.
-
-## Shared types
-
-Copy the interfaces from [Types](/reference/types) into your project for autocompletion on
-request parameters, webhook payloads and call records.
+Copy the interfaces you need from [Types](/reference/types).

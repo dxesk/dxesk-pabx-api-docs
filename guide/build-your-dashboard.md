@@ -28,10 +28,9 @@ You set it up in four steps:
 | 4. Check your totals | You compare your counts with Dwesk's | For example once a day | [Call Record Counts](/api/call-record-counts) |
 
 ::: info Getting access
-These endpoints use an API key, not the username and password used on the rest of this site.
-Ask your Dwesk contact for access. You get your API key, your gateway base URL and your feed
-secret. Every request also needs a transaction ID.
-[Authentication](/guide/authentication#api-keys) explains both.
+You need an [API key](/guide/authentication#getting-a-key) with the `calls:read` scope and, for the
+feed, a feed secret. Ask your Dwesk contact for both. Every request also needs a
+[transaction ID](/guide/authentication#transaction-ids).
 
 Build your integration to this guide. If something is unclear, or you need it to work
 differently, contact us.

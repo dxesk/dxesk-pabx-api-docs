@@ -31,13 +31,13 @@ export const config = {
 
 | Endpoint | What it does |
 | --- | --- |
-| `POST /outbound-calls` | Schedule an outbound campaign, survey or task call |
+| `POST /outbound-calls` | Schedule a campaign or survey call |
 | `GET /outbound-calls` | Results of your outbound calls |
 | `POST /queue-uploads` | Upload a CSV of numbers into a dialler queue |
 | `POST /contents` | Upload an audio prompt |
 | `POST /direct-mappings` | Route a customer's calls to one agent |
-| `DELETE /direct-mappings/{mappingId}` | Cancel a direct mapping |
-| `POST /recording-exports` | Export call recordings for a date range |
+| `DELETE /direct-mappings/{id}` | Cancel a direct mapping |
+| `POST /recording-exports` | Get a download link for the recordings of a date range |
 | `GET /customer-calls` | Find calls by customer number |
 | `GET /customer-calls/{callId}/recording` | Download one call's recording |
 | `GET /call-records` | The calls behind the PBX dashboard |

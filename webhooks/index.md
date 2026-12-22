@@ -1,8 +1,7 @@
 # Webhooks
 
 Webhooks run in the opposite direction from the REST API. Dwesk makes an HTTP request to
-a URL you host. They are the only way to learn a call's outcome, because an API response
-tells you a call was scheduled and nothing more.
+a URL you host, as things happen, so you don't have to keep asking.
 
 ## Getting set up
 
@@ -155,8 +154,8 @@ and that the request is fresh, which is why signing is the recommended option.
 
 ## Conditional fields
 
-Some fields appear only for some outcomes. `agentCli`, `callFlowId`, and `recordingUrl`
-are absent or empty when a call fails before it reaches an agent, a flow, or recording.
+Some fields appear only for some outcomes. In [Connect Agent Call End](/webhooks/connect-agent-call-end),
+a failed call has an empty `callFlowId`, often an empty `agentCli`, and no `recordingUrl`.
 
 ::: danger Do not mark conditional fields as required
 Validating `callFlowId`, `agentCli`, and `recordingUrl` as always-required rejects every
@@ -168,8 +167,8 @@ const schema = z.object({
   companyId: z.string(),
   customerCli: z.string(),
   status: z.enum(["ANSWERED", "FAILED"]),
-  callStartTime: z.string(),
-  callEndTime: z.string(),
+  callStartTime: z.string().optional(),
+  callEndTime: z.string().optional(),
   callFlowId: z.string().optional(),
   agentCli: z.string().optional(),
   recordingUrl: z.string().optional(),

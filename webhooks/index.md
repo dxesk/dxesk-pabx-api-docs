@@ -6,23 +6,19 @@ tells you a call was scheduled and nothing more.
 
 ## Getting set up
 
-There is no self-service configuration for webhooks. Send the Dwesk team the endpoint you
-want called, and they store it against your company. Nothing is configurable from your own
-login, so plan for a round trip whenever a URL changes.
-
-Give them:
+Send the Dwesk team one HTTPS URL per event you want, and say how your endpoint checks the
+sender. They store it against your company and switch delivery on.
 
 | | |
 | --- | --- |
-| Webhook URL | An HTTPS endpoint you control, reachable from the platform. |
-| API key | Optional. A secret Dwesk sends back on every request so you can tell its calls apart from anyone else's. |
-| Header name | Optional. Defaults to `x-api-key` if you do not name one. |
-
-Dwesk holds the key as your company's secret and sends it on each delivery. Hand it over
-on a channel you trust, and go back through the same contact to rotate it if it leaks.
+| URL per event | An HTTPS endpoint you control. You can use one URL for every event, or a different one for each. |
+| Signing (recommended) | Dwesk gives you a signing secret once, and signs every delivery with it. See [Verifying the sender](#verifying-the-sender). |
+| API key or bearer token | Instead of, or as well as, signing: a secret of yours that Dwesk sends in a header on every delivery, `x-api-key` by default, or as `Authorization: Bearer`. |
+| Extra headers | Optional fixed headers to send with every delivery. |
+| Timeout and retries | Optional. Defaults: 10 seconds to answer, and no retries. |
 
 ::: warning URL and key changes are not instant
-Moving to a new endpoint, or rotating the key, means asking Dwesk to update the stored
+Moving to a new endpoint, or rotating a secret, means asking Dwesk to update the stored
 value. Keep the old endpoint answering `2xx` until the change is confirmed, or you will
 lose the events that land in between.
 :::
@@ -33,66 +29,67 @@ lose the events that land in between.
 | --- | --- |
 | Method | `POST` |
 | Content-Type | `application/json` |
-| Target | The URL you gave the Dwesk team, stored against your company |
-| Auth | If you supplied an API key, Dwesk sends it in a request header, `x-api-key` by default |
+| User-Agent | `Dwesk-Webhooks/1` |
+| `X-Dwesk-Timestamp` | Unix time in seconds when the request was signed. Only when signing is on. |
+| `X-Dwesk-Signature` | `sha256=` and the hex HMAC of the request. Only when signing is on. |
+| Your key | In the header you agreed, when you gave one. |
+
+Each event is sent once per call. A call never produces the same event twice, except when
+Dwesk retries a failed delivery.
 
 ## Events
 
-| Event | Fires when | Applies to |
+| Event | Fires when | ID to match on |
 | --- | --- | --- |
-| [Incoming Call](/webhooks/incoming-call) | A call arrives at your hotline | Inbound |
-| [Pre-Connect](/webhooks/pre-connect) | 2 to 6 seconds before the agent is bridged in | Queue dialler |
-| [Queue Call End](/webhooks/queue-call-end) | A queue call finishes | Queue dialler |
-| [Outbound Call End](/webhooks/outbound-call-end) | A campaign or survey call finishes | `/api/outbound-call` |
-| [Connect Agent Call End](/webhooks/connect-agent-call-end) | A `CONNECT_DIAL` call finishes | Agent-connected calls |
-| [Handed-Over Call](/webhooks/handover-call) | A call to a handed-over extension rings, is answered or ends | [Call Handover](/guide/call-handover) |
+| [Incoming Call](/webhooks/incoming-call) | A call arrives at your hotline | `callId` |
+| [Pre-Connect](/webhooks/pre-connect) | 2 to 6 seconds before the agent is bridged in, on a queue call | `transactionId` |
+| [Queue Call End](/webhooks/queue-call-end) | A queue call finishes | `transactionId` |
+| [Outbound Call End](/webhooks/outbound-call-end) | A call you scheduled with [`POST /outbound-calls`](/api/outbound-call) finishes | `transactionId` |
+| [Connect Agent Call End](/webhooks/connect-agent-call-end) | A call connected to an agent finishes | `callId` |
 
-The [Call Records Feed](/webhooks/call-records-feed) is set up the same way, but it works
-differently. It sends a batch of call records every 5 minutes, it is signed with
-HMAC-SHA256 instead of an API key, and it has its own retry rules. Its own page explains
-these.
+The [Call Records Feed](/webhooks/call-records-feed) is set up differently. It sends a batch of
+call records every 5 minutes instead of one request per call, and its own page explains its
+rules.
 
-The [Handed-Over Call](/webhooks/handover-call) webhook is also signed with HMAC-SHA256, and
-it goes to its own URL with its own secret. It has its own retry rules too.
-
-Not every event applies to every integration. You receive the ones relevant to the
-features your company uses.
+You receive only the events your company has URLs for.
 
 ## Responding
 
-Return any `2xx` status. The body is ignored.
+Return any `2xx` status within the timeout. The body is ignored.
 
-Anything else is treated as failed delivery. On `400`, `500`, or `503`, Dwesk retries
-using the retry count and delay stored against your company. No other status is retried,
-and the settings are per company rather than fixed, so ask the Dwesk team what yours are
-before relying on a particular number. Call-end webhooks are also held back by about 5
-seconds after the call ends before the first attempt goes out.
+| Your answer | What Dwesk does |
+| --- | --- |
+| `2xx` | Delivered. |
+| `400`, `500`, `503`, no answer in time, or no connection | Tries again after the agreed delay, up to the agreed number of retries. |
+| Anything else, such as `401`, `404` or `502` | Gives up at once. Fix the endpoint, then ask us to send it again. |
+
+Call-end webhooks go out about 5 seconds after the call ends, so the recording is ready.
+Dwesk keeps a record of every delivery, with your endpoint's answer, for 30 days. Ask your
+Dwesk contact when you need to know what happened to one.
 
 ::: warning Acknowledge first, process second
-Retry delays are short. If your handler does slow work before responding, say a database
-write or a call out to your CRM, you will get duplicate deliveries for the same call.
-Return `200` as soon as the payload validates, then queue the work.
+If your handler does slow work before answering, such as a database write or a call to your
+CRM, it can run past the timeout and you will get the same event again. Return `200` as soon
+as the request checks out, then do the work.
 :::
 
 ```ts
 import express from "express";
 
 const app = express();
-app.use(express.json());
 
-app.post("/webhooks/dwesk", (req, res) => {
-  if (!req.body?.transactionId) return res.sendStatus(400);
+app.post("/webhooks/dwesk", express.raw({ type: "application/json" }), (req, res) => {
+  if (!verify(req)) return res.sendStatus(401);
 
   res.sendStatus(200);
-  queue.push(req.body);
+  queue.push(JSON.parse(req.body.toString("utf8")));
 });
 ```
 
 ## Idempotency
 
-Retries, and the pre-connect and call-end pairing, both mean the same `transactionId` can
-reach you more than once. Keep handlers idempotent by upserting on `transactionId` rather
-than inserting:
+A retry can deliver the same event twice. Store events by the ID in the table above, with an
+upsert rather than an insert:
 
 ```ts
 await db.call.upsert({
@@ -104,25 +101,56 @@ await db.call.upsert({
 
 ## Verifying the sender
 
-Your endpoint is public, so anything can post to it. If you supplied an API key, compare
-what arrives against your copy in constant time. Use whichever header name you agreed on,
-which is `x-api-key` unless you asked for something else:
+Your endpoint is public, so anyone can post to it. Check every request before you trust it.
+
+### With signing (recommended)
+
+The signature is an HMAC-SHA256 of the timestamp, a dot, and the raw request body, made with
+your signing secret. Check it against the raw bytes, before any JSON parsing, and refuse
+requests older than 5 minutes so a copied request can't be sent again later:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Request } from "express";
+
+function verify(req: Request): boolean {
+  const timestamp = req.header("X-Dwesk-Timestamp") ?? "";
+  const signature = req.header("X-Dwesk-Signature") ?? "";
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!Number.isFinite(age) || age > 300) return false;
+
+  const expected =
+    "sha256=" +
+    createHmac("sha256", process.env.DWESK_WEBHOOK_SECRET!)
+      .update(`${timestamp}.`)
+      .update(req.body as Buffer)
+      .digest("hex");
+
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+```
+
+### With your own key
+
+Compare the header against your copy in constant time:
 
 ```ts
 import { timingSafeEqual } from "node:crypto";
 
-function verify(header: string | undefined): boolean {
+function verifyKey(header: string | undefined): boolean {
   if (!header) return false;
 
   const a = Buffer.from(header);
-  const b = Buffer.from(process.env.DWESK_API_KEY!);
+  const b = Buffer.from(process.env.DWESK_WEBHOOK_KEY!);
 
   return a.length === b.length && timingSafeEqual(a, b);
 }
 ```
 
-Serve the endpoint over HTTPS. The header is a shared secret sent in plaintext, so it is
-only as private as the transport.
+A key proves only that the sender knows it. A signature also proves the body was not changed
+and that the request is fresh, which is why signing is the recommended option.
 
 ## Conditional fields
 
@@ -174,4 +202,4 @@ app.post("/callend", async (req, res) => {
 app.listen(8085);
 ```
 
-Then place a single call to a number you own and read both files.
+Then make one test call to a number you own and read both files.

@@ -1,108 +1,53 @@
 # Authentication
 
-The middleware and web endpoints use HTTP Basic authentication. The call records endpoints
-run on the Dwesk API gateway and use an [API key](#api-keys) instead. There are no tokens to
-refresh and no OAuth.
-
-## Building the header
-
-Base64-encode `username:password` and send it in the `Authorization` header:
-
-::: code-group
-
-```bash [cURL]
-curl -X POST 'https://dxesk-asr-node7-server-farm-6.dxesk.cloud/dwesk-middleware/api/middleware/api/outbound-call' \
-  -H 'Authorization: Basic <BASE64_USER_COLON_PASS>' \
-  -d 'toNumber=0771234567'
-```
-
-```ts [TypeScript]
-const token = Buffer.from(`${username}:${password}`).toString("base64");
-
-const res = await fetch(url, {
-  method: "POST",
-  headers: { Authorization: `Basic ${token}` },
-});
-```
-
-```ts [TypeScript (browser / edge)]
-const token = btoa(`${username}:${password}`);
-
-const res = await fetch(url, {
-  method: "POST",
-  headers: { Authorization: `Basic ${token}` },
-});
-```
-
-:::
-
-Most HTTP clients build the header for you. In cURL, `-u username:password` does the same
-thing as the header above.
-
-::: danger Never authenticate from a browser
-Basic credentials are reversible. Anyone who sees the header can Base64-decode it back to
-your password. Call the Dwesk API only from a server you control, and keep credentials in
-environment variables or a secret manager, never in frontend code, a committed `.env`, or
-a shared Postman collection.
-:::
-
-## Getting credentials
-
-The Dwesk team issues credentials, `companyId`, `serviceId`, and `agentId` per tenant when
-your account is provisioned, along with the hostnames your tenant is served from. See
-[Base URLs](/guide/environments).
-
-Ask your Dwesk account contact. You will receive:
-
-| Value | Used by |
-| --- | --- |
-| Username and password | Every endpoint |
-| `companyId` | Outbound call, queue upload, direct mapping, recordings |
-| `serviceId` | Outbound call, content upload |
-| `agentId` | Content upload |
-| `queueId` | Queue upload |
-| `flowId` | Recording export, IVR call summary, IVR reports |
-| Hotline number | Direct mapping |
-| Middleware and web hostnames | Every endpoint |
-
-## Failure response
-
-A bad or missing header returns HTTP `401`, with code `001` on the outbound-call endpoint
-and `007` on queue upload:
-
-```json
-{
-  "status": "001",
-  "message": "Unauthorized"
-}
-```
-
-If you get a `401` with credentials you believe are correct, check that you are calling
-the hostname issued to your tenant. See [Base URLs](/guide/environments).
-
-## Webhook authentication
-
-Webhooks travel in the opposite direction, so your endpoint authenticates Dwesk rather
-than the reverse. You give the Dwesk team a webhook URL and, optionally, an API key. They
-store both against your company, and Dwesk sends the key back on each delivery as an
-`x-api-key` header. [Webhooks Overview](/webhooks/) covers verification.
-
-## API keys
-
-[Call Records](/api/call-records), [Call Record Counts](/api/call-record-counts),
-[IVR Call Summary](/api/ivr-call-summary), [IVR Call Recording](/api/ivr-recordings) and
-[IVR Reports](/api/ivr-reports) run on the Dwesk API gateway. Send your API key in the
-`X-API-Key` header, and a [transaction ID](#transaction-ids) in the `X-Transaction-Id` header:
+Every endpoint uses the same authentication: an API key in the `X-API-Key` header and a
+[transaction ID](#transaction-ids) in the `X-Transaction-Id` header. There are no passwords,
+tokens to refresh or OAuth.
 
 ```bash
-curl 'https://gateway.dxesk.cloud/pabx/v1/call-records' \
+curl 'https://pabx.dwesk.cloud/gateway/v1/call-records' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```
 
-Ask your Dwesk contact for an API key. With it you get your gateway base URL and the signing
-secret for the [Call Records Feed](/webhooks/call-records-feed). Each key belongs to one
-company and only returns that company's data.
+```ts
+import { randomUUID } from "node:crypto";
+
+const res = await fetch(`${process.env.DWESK_API_BASE}/call-records`, {
+  headers: {
+    "X-API-Key": process.env.DWESK_API_KEY!,
+    "X-Transaction-Id": randomUUID(),
+  },
+});
+```
+
+::: danger Never call the API from a browser
+Anyone who sees your key can use it. Call the API only from a server you control, and keep the
+key in an environment variable or a secret manager, never in frontend code, a committed `.env`
+or a shared Postman collection.
+:::
+
+## Getting a key
+
+Your company admin creates keys in Dwesk Admin under **API keys**, or your Dwesk contact can
+create one for you. Each key belongs to one company and only reaches that company's data, so
+you never send a company ID: the key says which company you are.
+
+A key also has **scopes**, which decide what it may do. Give each system only the scopes it needs.
+
+| Scope | Allows |
+| --- | --- |
+| `calls:read` | Call records and counts, IVR summaries, reports and recordings, recording exports, customer call search |
+| `calls:send` | Scheduling outbound calls and reading their results |
+| `queues:write` | Uploading numbers into a dialler queue |
+| `mappings:write` | Creating and cancelling direct agent mappings |
+| `contents:write` | Uploading audio prompts |
+
+A request outside the key's scopes gets `403`:
+
+```json
+{ "code": "INSUFFICIENT_SCOPE", "message": "This API key cannot schedule calls", "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64" }
+```
 
 ### Looking after your key
 
@@ -120,9 +65,9 @@ calls the gateway, so you can cancel one without stopping the others.
 
 To replace a key without downtime:
 
-1. Ask your Dwesk contact for a new key.
+1. Create a new key in Dwesk Admin, or ask your Dwesk contact for one.
 2. Switch your systems to the new key.
-3. Ask us to cancel the old one.
+3. Cancel the old one in Dwesk Admin, or ask us to.
 
 Cancelling takes effect at once. From then on, requests with the old key get `401`. If a key
 leaks, ask us to cancel it straight away and give you a new one.
@@ -139,6 +84,13 @@ If the key is missing, wrong or cancelled, you get HTTP `401`:
 ```json
 { "code": "UNAUTHORIZED", "message": "Missing or invalid API key", "transactionId": "3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64" }
 ```
+
+
+## Webhooks
+
+Webhooks go the other way: Dwesk calls your server. Your endpoint checks that a request
+really came from Dwesk, either with an HMAC signature (recommended) or with a key you give
+us. [Webhooks Overview](/webhooks/) explains both.
 
 ## Transaction IDs
 

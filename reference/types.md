@@ -282,13 +282,13 @@ export interface PreConnectWebhook {
   transactionId: string;
 }
 
-export type CauseCode = "001" | "002" | "003";
+export type CauseCode = "001" | "002" | "003" | "004" | "005";
 
 export interface QueueCallEndWebhook {
   customerCli: string;
   agentCli: string | null;
   status: "SUCCESS" | "FAILED";
-  cause: CauseCode;
+  cause?: CauseCode;
   endTime: string;
   queueId: number;
   totalTime: number;

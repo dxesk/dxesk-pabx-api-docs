@@ -35,7 +35,7 @@ retries on an interval until the queue's maximum wait time is reached. The webho
 only once an agent is actually reserved. A call that times out waiting never produces one.
 :::
 
-This event is also only sent when your company has the webhook API configuration enabled.
+You receive this event only when your company has a URL stored for it.
 See [Webhooks](/webhooks/).
 
 ## Payload

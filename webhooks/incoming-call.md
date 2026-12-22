@@ -1,7 +1,9 @@
 # Incoming Call Webhook
 
-Sent the moment a call arrives at your hotline, before any IVR routing happens. Use it to
-pop a screen for the agent, or to look the caller up in your CRM while the IVR plays.
+Sent when a caller reaches the step of your call flow that connects them to an agent, just
+before the agents' phones start ringing. Use it to look the caller up in your CRM or pop a
+screen for the agent. It is sent once per call. A caller who hangs up earlier in the menus
+doesn't produce one.
 
 | | |
 | --- | --- |
@@ -14,17 +16,17 @@ pop a screen for the agent, or to look the caller up in your CRM while the IVR p
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `customerCli` | String | The caller's phone number. |
-| `dateTime` | String (ISO-8601) | When the incoming call event was received. |
-| `callId` | String | Unique identifier generated for this call. |
+| `customerCli` | String | The caller's phone number. Empty when the number is withheld. |
+| `dateTime` | String (ISO-8601) | When the caller reached the agent step, with the timezone offset. |
+| `callId` | String | Dwesk's ID for this call, a number sent as text. Can be empty. |
 | `companyId` | String | Your company identifier. |
-| `callFlowId` | String | The call flow used for routing. |
+| `callFlowId` | String | The call flow used for routing. Can be empty. |
 
 ```json
 {
   "customerCli": "94771234567",
   "dateTime": "2026-09-17T16:45:12+05:30",
-  "callId": "9f6d6a0e-7f2f-4ec7-9064-f4b8352e3a5a",
+  "callId": "421582",
   "companyId": "175363",
   "callFlowId": "635770"
 }
@@ -71,7 +73,7 @@ Return `2xx` to acknowledge. Dwesk treats any other status as failed delivery, a
 `400`, `500`, and `503` using the retry settings stored for your company.
 
 ::: warning callId is not transactionId
-`callId` is a UUID the platform generates for inbound calls. It has nothing to do with the
+`callId` is a number Dwesk gives each inbound call. It has nothing to do with the
 `transactionId` you supply when scheduling outbound calls, and the two are not
 interchangeable as correlation keys.
 :::

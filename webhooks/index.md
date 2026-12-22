@@ -41,7 +41,7 @@ Dwesk retries a failed delivery.
 
 | Event | Fires when | ID to match on |
 | --- | --- | --- |
-| [Incoming Call](/webhooks/incoming-call) | A call arrives at your hotline | `callId` |
+| [Incoming Call](/webhooks/incoming-call) | A caller reaches the agent step of your call flow | `callId` |
 | [Pre-Connect](/webhooks/pre-connect) | 2 to 6 seconds before the agent is bridged in, on a queue call | `transactionId` |
 | [Queue Call End](/webhooks/queue-call-end) | A queue call finishes | `transactionId` |
 | [Outbound Call End](/webhooks/outbound-call-end) | A call you scheduled with [`POST /outbound-calls`](/api/outbound-call) finishes | `transactionId` |
@@ -63,7 +63,8 @@ Return any `2xx` status within the timeout. The body is ignored.
 | `400`, `500`, `503`, no answer in time, or no connection | Tries again after the agreed delay, up to the agreed number of retries. |
 | Anything else, such as `401`, `404` or `502` | Gives up at once. Fix the endpoint, then ask us to send it again. |
 
-Call-end webhooks go out about 5 seconds after the call ends, so the recording is ready.
+Connect Agent Call End goes out about 5 seconds after the call ends, so the recording is
+ready. The other events go out as they happen.
 Dwesk keeps a record of every delivery, with your endpoint's answer, for 30 days. Ask your
 Dwesk contact when you need to know what happened to one.
 

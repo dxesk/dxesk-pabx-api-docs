@@ -7,32 +7,44 @@ a call ended. It is only meaningful alongside `status`.
 | --- | --- | --- |
 | `SUCCESS` | `001` | Hangup by agent. The agent ended the call. |
 | `SUCCESS` | `002` | Hangup by customer. The customer ended the call. |
-| `FAILED` | `003` | Hangup by customer while ringing, so the customer abandoned before the agent answered. |
+| `FAILED` | `001` | The agent ended the call before the customer answered. |
+| `FAILED` | `003` | The customer didn't answer. |
+| `FAILED` | `004` | The customer rejected the call, or answered and hung up while waiting for an agent. |
+| `FAILED` | `005` | The customer's line was busy. |
+
+A failed call with no known reason arrives without a `cause`.
 
 ## Interpreting
 
-`001` and `002` both mean the conversation happened. They differ only in who hung up
+With `status: "SUCCESS"`, `001` and `002` both mean the conversation happened. They differ only in who hung up
 first, so for reporting both count as connected calls.
 
-`003` is an abandonment. The customer hung up before being bridged to an agent, either
-while their own phone was ringing or during the queue's waiting and connect prompts. These
-calls have `totalTime: 0` and `agentCli: null`.
+Every `FAILED` call has `totalTime: 0` and `agentCli: null`, because the customer was never
+connected to an agent.
 
 ```ts
-type Cause = "001" | "002" | "003";
+type Cause = "001" | "002" | "003" | "004" | "005";
 
-function outcome(status: string, cause: Cause) {
-  if (status === "FAILED") return "abandoned";
-  return cause === "001" ? "ended-by-agent" : "ended-by-customer";
+function outcome(status: string, cause?: Cause) {
+  if (status === "SUCCESS") {
+    return cause === "001" ? "ended-by-agent" : "ended-by-customer";
+  }
+  switch (cause) {
+    case "003":
+      return "no-answer";
+    case "004":
+      return "rejected-or-abandoned";
+    case "005":
+      return "busy";
+    default:
+      return "failed";
+  }
 }
 ```
 
-::: tip A rising 003 rate is an operational signal
-A climbing `003` share is worth reading against your prompts rather than your list. The
-dialler already sizes itself to the agents waiting in the queue, so customers are not
-normally queuing behind a backlog. Long waiting or notify prompts give people more time to
-hang up before the bridge, and agents dropping out of the queue between the dial and the
-answer leaves customers on the busy prompt.
+::: tip A rising 004 rate is worth a look
+`004` includes customers who answered and hung up before an agent joined. Long waiting
+prompts, or too few agents in the queue, make that more likely.
 :::
 
 ## Call status values

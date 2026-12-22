@@ -16,13 +16,13 @@ every key the customer pressed.
 | --- | --- | --- |
 | `customerCli` | String | The number that was called. |
 | `callStatus` | String | `SUCCESS` or `FAILED`. |
-| `answeredTime` | String | When the customer answered, if they did. |
+| `answeredTime` | String | When the customer answered. Left out when they didn't. |
 | `endTime` | String | When the call ended. |
 | `transactionId` | String | The ID you supplied when scheduling the call. |
-| `surveySummary` | String | *Survey only.* Human-readable summary of the inputs. |
-| `surveyInteractions` | Array | *Survey only.* Ordered list of what the customer pressed. |
+| `surveySummary` | String | *Survey only.* Human-readable summary of the inputs. Left out when there is nothing to report. |
+| `surveyInteractions` | Array | *Survey only.* Ordered list of what the customer pressed. Left out when nothing was recorded. |
 | `surveyInteractions[].step` | Number | Position in the survey sequence. |
-| `surveyInteractions[].input` | String | The key pressed, or `t` for a timeout. |
+| `surveyInteractions[].input` | String | The key pressed, valid or not, or `t` for a timeout. |
 
 ### CAMPAIGN
 
@@ -45,9 +45,9 @@ every key the customer pressed.
   "endTime": "2026-09-17 10:45:30",
   "transactionId": "20260917104401",
   "callStatus": "SUCCESS",
-  "surveySummary": "USER PRESSED INVALID INPUT: 6, USER PRESSED VALID INPUT: 4",
+  "surveySummary": "MENU_PROMPT played user pressed valid input: 4",
   "surveyInteractions": [
-    { "step": 1, "input": "6" },
+    { "step": 1, "input": "t" },
     { "step": 2, "input": "4" }
   ]
 }
@@ -102,7 +102,8 @@ app.post("/webhooks/dwesk/outbound-end", async (req, res) => {
 ## Reading survey results
 
 `surveyInteractions` is ordered by `step`. An `input` of `t` means the customer pressed
-nothing before the timeout, which is how a `NO_INPUT` branch shows up:
+nothing before the timeout. The prompt then plays again, so a customer who stays silent
+gives several `t` steps:
 
 ```ts
 function lastAnswer(event: OutboundCallEndWebhook): string | null {

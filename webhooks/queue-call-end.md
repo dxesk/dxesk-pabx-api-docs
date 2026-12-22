@@ -16,7 +16,7 @@ final status, the duration, and a cause code explaining how the call ended.
 | `customerCli` | String | Customer number, 9 digits. |
 | `agentCli` | String \| null | The agent who answered. `null` when no agent was connected. |
 | `status` | String | `SUCCESS` or `FAILED`. |
-| `cause` | String | How the call ended. See [Cause Codes](/reference/cause-codes). |
+| `cause` | String | How the call ended. Left out when a failed call has no known reason. See [Cause Codes](/reference/cause-codes). |
 | `endTime` | String | When the call ended, `yyyy-MM-dd HH:mm:ss`. |
 | `queueId` | Long | The queue this call came from. |
 | `totalTime` | Integer | Duration in seconds. `0` when the call failed. |
@@ -64,9 +64,12 @@ condition, so a check for `agentCli === ""` will miss failures here.
 | --- | --- | --- |
 | `SUCCESS` | `001` | Hangup by agent. |
 | `SUCCESS` | `002` | Hangup by customer. |
-| `FAILED` | `003` | Customer hung up while ringing. |
+| `FAILED` | `001` | The agent ended the call before the customer answered. |
+| `FAILED` | `003` | The customer didn't answer. |
+| `FAILED` | `004` | The customer rejected the call, or hung up while waiting for an agent. |
+| `FAILED` | `005` | The customer's line was busy. |
 
-Read `cause` together with `status`. See [Cause Codes](/reference/cause-codes).
+A failed call can also arrive without a `cause`. Read `cause` together with `status`. See [Cause Codes](/reference/cause-codes).
 
 ## Handling
 
@@ -75,7 +78,7 @@ interface QueueCallEndWebhook {
   customerCli: string;
   agentCli: string | null;
   status: "SUCCESS" | "FAILED";
-  cause: "001" | "002" | "003";
+  cause?: "001" | "002" | "003" | "004" | "005";
   endTime: string;
   queueId: number;
   totalTime: number;

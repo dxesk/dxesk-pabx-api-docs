@@ -27,7 +27,7 @@ without a `callStartTime` are not counted.
 ::: code-group
 
 ```bash [cURL]
-curl 'https://gateway.dxesk.cloud/pabx/v1/call-records/counts?from=2026-10-01&to=2026-10-07' \
+curl 'https://pabx.dwesk.cloud/gateway/v1/call-records/counts?from=2026-10-01&to=2026-10-07' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```
@@ -43,7 +43,7 @@ interface CallRecordCountsDay {
 }
 
 async function getCallRecordCounts(from: string, to: string) {
-  const url = new URL(`${process.env.DWESK_GATEWAY_BASE}/call-records/counts`);
+  const url = new URL(`${process.env.DWESK_API_BASE}/call-records/counts`);
   url.searchParams.set("from", from);
   url.searchParams.set("to", to);
 

@@ -31,7 +31,7 @@ or make your own, because what's inside can change. Cursors never expire.
 ::: code-group
 
 ```bash [cURL]
-curl 'https://gateway.dxesk.cloud/pabx/v1/call-records?limit=500' \
+curl 'https://pabx.dwesk.cloud/gateway/v1/call-records?limit=500' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```
@@ -50,7 +50,7 @@ async function getCallRecords(opts: {
   cursor?: string;
   limit?: number;
 }): Promise<CallRecordsPage> {
-  const url = new URL(`${process.env.DWESK_GATEWAY_BASE}/call-records`);
+  const url = new URL(`${process.env.DWESK_API_BASE}/call-records`);
   if (opts.cursor) url.searchParams.set("cursor", opts.cursor);
   if (opts.limit) url.searchParams.set("limit", String(opts.limit));
 

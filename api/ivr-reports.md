@@ -65,7 +65,7 @@ on for your company.
 ::: code-group
 
 ```bash [cURL]
-curl -o flow-667.csv 'https://gateway.dxesk.cloud/pabx/v1/ivr/reports?report=FLOW_REPORT&flowId=667&type=ALL_DIAL_CALLS&filter=CONNECT_AGENT_SUCCESS_CALLS&from=2026-10-01&to=2026-10-07' \
+curl -o flow-667.csv 'https://pabx.dwesk.cloud/gateway/v1/ivr/reports?report=FLOW_REPORT&flowId=667&type=ALL_DIAL_CALLS&filter=CONNECT_AGENT_SUCCESS_CALLS&from=2026-10-01&to=2026-10-07' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```
@@ -75,7 +75,7 @@ import { randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 
 async function getIvrReport(params: Record<string, string>, file: string) {
-  const url = new URL(`${process.env.DWESK_GATEWAY_BASE}/ivr/reports`);
+  const url = new URL(`${process.env.DWESK_API_BASE}/ivr/reports`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
   const res = await fetch(url, {

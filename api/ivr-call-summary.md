@@ -44,7 +44,7 @@ Some types only work if the feature is turned on for your company. If it isn't, 
 ::: code-group
 
 ```bash [cURL]
-curl 'https://gateway.dxesk.cloud/pabx/v1/ivr/call-summary?flowId=667&type=CONNECT_AGENT_CALLS&from=2026-10-01&to=2026-10-07&page=1&size=50' \
+curl 'https://pabx.dwesk.cloud/gateway/v1/ivr/call-summary?flowId=667&type=CONNECT_AGENT_CALLS&from=2026-10-01&to=2026-10-07&page=1&size=50' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```
@@ -60,7 +60,7 @@ async function getIvrCallSummary(opts: {
   page?: number;
   size?: number;
 }) {
-  const url = new URL(`${process.env.DWESK_GATEWAY_BASE}/ivr/call-summary`);
+  const url = new URL(`${process.env.DWESK_API_BASE}/ivr/call-summary`);
   for (const [k, v] of Object.entries(opts)) {
     if (v !== undefined) url.searchParams.set(k, String(v));
   }
@@ -103,7 +103,7 @@ async function getIvrCallSummary(opts: {
       "details": "Agent Ringing : 0779994374\nAgent Answered : 0779994374",
       "startTime": "2026-10-07T09:00:59+05:30",
       "endTime": "2026-10-07T09:04:13+05:30",
-      "recordingUrl": "https://gateway.dxesk.cloud/pabx/v1/ivr/recordings/connect-agent/90211"
+      "recordingUrl": "https://pabx.dwesk.cloud/gateway/v1/ivr/recordings/connect-agent/90211"
     }
   ]
 }

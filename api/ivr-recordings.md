@@ -25,7 +25,7 @@ comes with a `recordingUrl`. Call that URL with your API key.
 ::: code-group
 
 ```bash [cURL]
-curl -o call-90211.wav 'https://gateway.dxesk.cloud/pabx/v1/ivr/recordings/connect-agent/90211' \
+curl -o call-90211.wav 'https://pabx.dwesk.cloud/gateway/v1/ivr/recordings/connect-agent/90211' \
   -H 'X-API-Key: <YOUR_API_KEY>' \
   -H 'X-Transaction-Id: 3f2b8c1e-6d4a-4f9b-9a7e-2c5d8e1f0a64'
 ```

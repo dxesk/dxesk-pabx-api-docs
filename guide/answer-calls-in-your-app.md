@@ -187,6 +187,11 @@ export async function startPhone(login: PhoneLogin, audio: HTMLAudioElement, eve
       const media = call.sessionDescriptionHandler as Web.SessionDescriptionHandler;
       media.enableSenderTracks(!muted);
     },
+    pressKeys(keys: string) {
+      if (call?.state !== SessionState.Established) return false;
+      const media = call.sessionDescriptionHandler as Web.SessionDescriptionHandler;
+      return media.sendDtmf(keys);
+    },
     async stop() {
       stopped = true;
       await registerer.unregister();
@@ -204,6 +209,7 @@ The parts you may want to change:
 | `onInvite` | Runs when a call comes in. If the agent is already in a call, the second one gets a busy answer (`486`). |
 | `invitation.remoteIdentity.uri.user` | The number that is calling. Use it to look up the customer in your own system. |
 | `constraints: { audio: true, video: false }` | Asks the browser for the microphone, not the camera. |
+| `pressKeys` | Sends key presses during a call. The agent needs them to [transfer a call or add a colleague](#transfer-a-call-or-add-a-colleague). |
 | `expires: 300` | Repeats the registration within 5 minutes, so Dwesk knows the page is still open. |
 
 ## 4. Add your buttons
@@ -251,10 +257,33 @@ document.querySelector("#hang-up")!.addEventListener("click", () => phone.hangUp
 To test it, call your hotline. When the call reaches that agent, your page shows the number. Click
 **Answer** and talk.
 
+## Transfer a call or add a colleague
+
+When a call came to the agent through **Connect Agent** in your call flow, the agent can pass it to a
+colleague or bring one into the call. Your app only sends key presses, and Dwesk does the rest.
+
+| Keys | What happens | Example for extension `205` |
+| --- | --- | --- |
+| `0`, the extension, `#` | **Transfer.** The agent's call ends. The customer waits while the colleague's phone rings. | `0205#` |
+| `1`, the extension, `#` | **Conference.** The agent and the customer hear hold music while the colleague's phone rings, then all three can talk. | `1205#` |
+
+With the phone from step 3, that is one line for each:
+
+```ts
+const transfer = (extension: string) => phone.pressKeys(`0${extension}#`);
+const addColleague = (extension: string) => phone.pressKeys(`1${extension}#`);
+```
+
+The extension must belong to an agent of your company. If that agent is busy, your agent hears a
+message instead.
+
+In another language, look for "DTMF" in your library. Send the keys as RTP events (RFC 4733), one
+after the other.
+
 ## Good to know
 
-- Your app can only receive calls. It can't dial out, and it can't transfer or forward a call to
-  another number.
+- Your app can't start a call to a customer or a colleague. During a call the agent can still
+  [transfer it or add a colleague](#transfer-a-call-or-add-a-colleague).
 - An agent can use one tab at a time. If they open your app in a second tab, that one takes over and
   the first stops ringing.
 - Calls can't ring in your app while it's closed.

@@ -78,8 +78,9 @@ Any language works if its library can do all of this:
 | WebRTC sound: ICE, and encryption with DTLS-SRTP | The phone server only accepts sound sent this way. |
 | TURN over TLS (`turns:`) | The sound goes through our relay servers. |
 | Opus, or G.711 (also called PCMU and PCMA) | These are the sound formats we use. |
+| Key presses (DTMF, RFC 4733) | Only if your agents [transfer calls or add a colleague](/guide/answer-calls-in-your-app#transfer-a-call-or-add-a-colleague). |
 
-Browser libraries such as SIP.js get the last three from the browser. Outside a browser you often need
+Browser libraries such as SIP.js get everything except the first from the browser. Outside a browser you often need
 two libraries, one for SIP and one for WebRTC, so check this list before you pick them.
 
 ## One call, step by step

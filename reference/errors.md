@@ -54,10 +54,11 @@ or a ZIP also send their errors as JSON.
 | `403` | `INVALID_LINK` | Download links | The link was changed or cut off. |
 | `404` | `NOT_FOUND` | Direct mappings | Your company has no mapping with this ID. |
 | `404` | `FLOW_NOT_FOUND` | IVR endpoints | Your company has no flow with this `flowId`. |
-| `404` | `AGENT_NOT_FOUND` | IVR reports | Your company has no agent with this `agentCli`. |
+| `404` | `AGENT_NOT_FOUND` | IVR reports, phone login | Your company has no agent with this `agentCli` or `agentId`. |
 | `404` | `RECORDING_NOT_FOUND` | Recordings | Your company has no call with this ID, or it has no recording. |
 | `409` | `CONFLICT` | Outbound calls, queue uploads | This `X-Transaction-Id` was already used, so the first request went through. |
 | `409` | `CONFLICT` | Direct mappings | The customer already has a mapping in that time. |
+| `409` | `PHONE_NOT_AVAILABLE` | Phone login | **Calls ring in the client's app** is off for this agent. |
 | `410` | `LINK_EXPIRED` | Download links | The link is too old. Ask for a new one. |
 | `429` | `TOO_EARLY` | Call records | You already have everything and called before `nextPollAfter`. |
 

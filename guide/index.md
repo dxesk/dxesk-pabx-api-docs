@@ -21,6 +21,7 @@ There is no SDK to install and no session to keep alive.
 | List the calls through an IVR flow, with recording links | [`GET /ivr/call-summary`](/api/ivr-call-summary) |
 | Download one IVR call recording | [`GET /ivr/recordings/{kind}/{id}`](/api/ivr-recordings) |
 | Get an IVR flow or agent report as CSV | [`GET /ivr/reports`](/api/ivr-reports) |
+| Answer an agent's calls in your own app | [`GET /agents/{agentId}/phone-login`](/api/phone-login) |
 
 The platform also sends [webhooks](/webhooks/) to your server: when a call arrives, just before
 an agent is connected, and when a call ends.
@@ -28,6 +29,9 @@ an agent is connected, and when a call ends.
 To build your own call dashboard, fetch the call records and calculate the numbers
 yourself. [Building Your Dashboard](/guide/build-your-dashboard) explains how, and
 [Dashboard Metrics](/reference/dashboard-metrics) shows how each number is calculated.
+
+To let an agent's calls ring in your own app, follow
+[Answer Calls in Your App](/guide/answer-calls-in-your-app).
 
 ## Core concepts
 

@@ -42,6 +42,7 @@ A key also has **scopes**, which decide what it may do. Give each system only th
 | `queues:write` | Uploading numbers into a dialler queue |
 | `mappings:write` | Creating and cancelling direct agent mappings |
 | `contents:write` | Uploading audio prompts |
+| `phone:connect` | Getting an agent's phone login, to answer their calls in your own app |
 
 A request outside the key's scopes gets `403`:
 

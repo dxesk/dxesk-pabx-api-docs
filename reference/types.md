@@ -326,6 +326,27 @@ export interface IvrCallSummaryPage {
 
 [IVR Reports](/api/ivr-reports) return CSV, so they have no types here.
 
+## Phone login
+
+```ts
+interface PhoneLogin {
+  agentId: number;
+  displayName: string;
+  extension: string;
+  webSocketUrl: string;
+  domain: string;
+  username: string;
+  password: string;
+  iceServers: IceServer[];
+}
+
+interface IceServer {
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+```
+
 ## Webhooks
 
 ```ts

@@ -12,11 +12,17 @@ hero:
     - theme: alt
       text: API Reference
       link: /api/outbound-call
+    - theme: alt
+      text: Answer Calls in Your App
+      link: /guide/answer-calls-in-your-app
 
 features:
   - title: Outbound Calling
     details: Schedule a campaign or survey call to any number with your own audio prompts, and read how each call went and which keys were pressed.
     link: /api/outbound-call
+  - title: Answer Calls in Your App
+    details: Have an agent's calls ring in your own app instead of Dwesk. The guide explains how it works and has a full example.
+    link: /guide/answer-calls-in-your-app
   - title: Queue Upload
     details: Upload a CSV of lead IDs and customer numbers. The dialler calls them from the start time you choose and connects them to your agents.
     link: /api/queue-upload

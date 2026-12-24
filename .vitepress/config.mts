@@ -61,6 +61,8 @@ export default defineConfig({
           { text: 'Base URL', link: '/guide/environments' },
           { text: 'TypeScript Setup', link: '/guide/typescript' },
           { text: 'Building Your Dashboard', link: '/guide/build-your-dashboard' },
+          { text: 'Answer Calls in Your App', link: '/guide/answer-calls-in-your-app' },
+          { text: 'How Calls Reach Your App', link: '/guide/how-calls-reach-your-app' },
         ],
       },
       {
@@ -77,6 +79,7 @@ export default defineConfig({
           { text: 'IVR Call Summary', link: '/api/ivr-call-summary' },
           { text: 'IVR Call Recording', link: '/api/ivr-recordings' },
           { text: 'IVR Reports', link: '/api/ivr-reports' },
+          { text: 'Phone Login', link: '/api/phone-login' },
         ],
       },
       {

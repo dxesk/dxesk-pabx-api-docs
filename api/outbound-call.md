@@ -177,6 +177,7 @@ For a new call, always use a new transaction ID.
 | `400` | `VALIDATION_FAILED` | One or more fields are wrong. `fields` names each one. |
 | `400` | `INVALID_PARAMETER` | The body isn't JSON. |
 | `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `calls:send`. |
+| `403` | `CONTENT_NOT_APPROVED` | Content authorization is mandatory for your company, and a prompt isn't approved yet. |
 | `409` | `CONFLICT` | This `X-Transaction-Id` was already used for an outbound call. |
 
 [Error Codes](/reference/errors) has the errors every endpoint can return. All wrong fields come

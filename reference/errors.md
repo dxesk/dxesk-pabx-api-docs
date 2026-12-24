@@ -51,6 +51,7 @@ or a ZIP also send their errors as JSON.
 | Status | `code` | Where | Why |
 | --- | --- | --- | --- |
 | `403` | `FEATURE_NOT_ENABLED` | IVR endpoints | The summary type, report, filter or recordings aren't turned on for your company. |
+| `403` | `CONTENT_NOT_APPROVED` | Outbound calls | Content authorization is mandatory for your company, and a prompt isn't approved yet. |
 | `403` | `INVALID_LINK` | Download links | The link was changed or cut off. |
 | `404` | `NOT_FOUND` | Direct mappings | Your company has no mapping with this ID. |
 | `404` | `FLOW_NOT_FOUND` | IVR endpoints | Your company has no flow with this `flowId`. |

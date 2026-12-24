@@ -93,6 +93,7 @@ again, you may end up with two copies. That does no harm: use the ID you got bac
 | `400` | `VALIDATION_FAILED` | A field, a part or the file is wrong. `fields` says which. |
 | `400` | `INVALID_PARAMETER` | The body isn't `multipart/form-data`, or `meta` isn't JSON or has no `application/json` content type. |
 | `403` | `INSUFFICIENT_SCOPE` | The key doesn't have `contents:write`. |
+| `403` | `CONTENT_NOT_APPROVED` | Content authorization is mandatory for your company. You get this when you use the prompt in a call before it is approved. |
 | `413` | `FILE_TOO_LARGE` | The file is over 5 MB. |
 | `503` | `SERVER_ERROR` | Prompts can't be saved right now. Try again later. |
 

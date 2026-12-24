@@ -61,7 +61,6 @@ export default defineConfig({
           { text: 'Base URLs', link: '/guide/environments' },
           { text: 'TypeScript Setup', link: '/guide/typescript' },
           { text: 'Building Your Dashboard', link: '/guide/build-your-dashboard' },
-          { text: 'Call Handover', link: '/guide/call-handover' },
         ],
       },
       {
@@ -77,8 +76,6 @@ export default defineConfig({
           { text: 'IVR Call Summary', link: '/api/ivr-call-summary' },
           { text: 'IVR Call Recording', link: '/api/ivr-recordings' },
           { text: 'IVR Reports', link: '/api/ivr-reports' },
-          { text: 'Phone Extensions', link: '/api/phone-extensions' },
-          { text: 'Phone Sessions', link: '/api/phone-sessions' },
         ],
       },
       {
@@ -91,7 +88,6 @@ export default defineConfig({
           { text: 'Outbound Call End', link: '/webhooks/outbound-call-end' },
           { text: 'Connect Agent Call End', link: '/webhooks/connect-agent-call-end' },
           { text: 'Call Records Feed', link: '/webhooks/call-records-feed' },
-          { text: 'Handed-Over Call', link: '/webhooks/handover-call' },
         ],
       },
       {

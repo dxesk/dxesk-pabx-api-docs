@@ -18,8 +18,6 @@ HTTP Basic. There is no SDK to install and no session to maintain.
 | List the calls through an IVR flow, with recording links | [`GET /ivr/call-summary`](/api/ivr-call-summary) |
 | Download one IVR call recording | [`GET /ivr/recordings/{kind}/{id}`](/api/ivr-recordings) |
 | Get an IVR flow or agent report as CSV | [`GET /ivr/reports`](/api/ivr-reports) |
-| List the extensions that ring in your own app | [`GET /phone/extensions`](/api/phone-extensions) |
-| Get SIP details so your own app can answer calls | [`POST /phone/sessions`](/api/phone-sessions) |
 
 The platform also pushes [webhooks](/webhooks/) to an endpoint you hand to the Dwesk team,
 covering incoming calls, pre-connect notifications, and call completion.
@@ -27,9 +25,6 @@ covering incoming calls, pre-connect notifications, and call completion.
 To build your own call dashboard, fetch the call records and calculate the numbers
 yourself. [Building Your Dashboard](/guide/build-your-dashboard) explains how, and
 [Dashboard Metrics](/reference/dashboard-metrics) shows how each number is calculated.
-
-To answer hotline calls in your own web or mobile app, read
-[Call Handover](/guide/call-handover).
 
 ## Core concepts
 

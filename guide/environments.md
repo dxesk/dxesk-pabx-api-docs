@@ -14,7 +14,7 @@ may read `dxesk-asr-node5-...` rather than `node7`. Use the hostname you were gi
 Everything after the hostname is the same on every node.
 
 ::: info Use the gateway base URL you were given
-The call records, IVR and phone endpoints run on the Dwesk API gateway. The gateway base URL is issued
+The call records and IVR endpoints run on the Dwesk API gateway. The gateway base URL is issued
 with your API key, and both the address and the path in it can differ from
 `https://gateway.dxesk.cloud/pabx/v1` used in the examples. Keep it in configuration, and add
 the endpoint path to it, for example base URL + `/call-records`.
@@ -35,10 +35,6 @@ the endpoint path to it, for example base URL + `/call-records`.
 | `GET /ivr/call-summary` | Gateway |
 | `GET /ivr/recordings/{kind}/{id}` | Gateway |
 | `GET /ivr/reports` | Gateway |
-| `GET /phone/extensions` | Gateway |
-| `POST /phone/sessions` | Gateway |
-| `POST /phone/sessions/{sessionId}/refresh` | Gateway |
-| `DELETE /phone/sessions/{sessionId}` | Gateway |
 
 A full URL is the base plus the endpoint path:
 
